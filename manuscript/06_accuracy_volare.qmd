@@ -1,0 +1,59 @@
+# Accuracy on 40 US stocks
+
+<!--
+Argument of the chapter. At one day ahead the machine-learning model is the most accurate and the
+whole gain over HAR is the functional form, since pooling is worth nothing at that horizon. At
+twenty days the pooled HAR is the best model in the table and LightGBM falls behind GARCH; the
+ladder shows that pooling still helps a little and the nonlinearity costs more than it gives.
+The cumulative-loss figure says what the ratio cannot: LightGBM's whole twenty-day deficit against
+GARCH is six weeks of covid, while against the pooled HAR it is behind before covid and keeps
+losing ground after. Which model is "best" at twenty days is therefore a statement about one
+episode, and the chapter says so.
+
+Every number comes from manuscript/tables/scores_volare.md and dm_volare.md and the figures from
+`make figures`. Sources: entries 11, 12, 13. Target length eight to ten pages.
+-->
+
+## The scores table
+
+<!-- The twelve-row table is too long for the main text as generated. Plan: `run_scores.py` writes
+one file per horizon with a caption and a `tbl-` label, the primary eight rows here and the
+`_median` rows in Appendix A. Until then the full file is included. -->
+
+{{< include tables/scores_volare.md >}}
+
+## The ladder: pooling against functional form
+
+<!-- Entry 12. HAR to pooled HAR is the pooling step; pooled HAR to LightGBM is the nonlinearity
+step. At h = 1: 0.870, 0.869, 0.789 relative to GARCH, so the ML gain is the functional form. At
+h = 20: 0.935, 0.922, 1.028, so pooling helps a little and the trees overfit. -->
+
+![The ladder from HAR to LightGBM: QLIKE relative to GARCH(1,1), the pooling step and the nonlinearity step, by horizon.](figures/fig_ladder){#fig-ladder}
+
+## Horizon
+
+<!-- Why the ranking flips between one and twenty days: the twenty-day target is a sum, smoother
+and closer to the long-run level, where a linear model in long averages is hard to beat. -->
+
+## Statistical significance
+
+<!-- Diebold-Mariano against GARCH(1,1) and against the pooled HAR. A negative statistic means
+the row beats the benchmark. -->
+
+{{< include tables/dm_volare.md >}}
+
+## Over time: the covid episode
+
+<!-- Entry 13. Cumulative QLIKE saved against a benchmark, origin by origin: a steady climb is a
+persistent edge, a cliff is one episode. LightGBM against GARCH at h = 20 is level for two years,
+loses about 34 points in six weeks, then recovers about 25 over six years. Against the pooled HAR
+it is behind throughout. At h = 1 the LightGBM edge is persistent. The ratio target does worse
+through covid than the level target, which contradicts the reason it was introduced; it is
+examined in Chapter 7 with the 2020 forecasts in hand. -->
+
+![Cumulative QLIKE saved against a benchmark, by origin, with the covid window shaded on origin dates.](figures/fig_loss_over_time){#fig-loss-over-time}
+
+## Robustness
+
+<!-- Pointer to Appendix A: MSE column, earnings-day treatments, per-stock Diebold-Mariano, the
+AdaVol variants. One paragraph on what changes and what does not. -->

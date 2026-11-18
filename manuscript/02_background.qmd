@@ -1,0 +1,74 @@
+# Background
+
+<!--
+Argument of the chapter. Variance is latent, so every forecast is scored against a proxy, and that
+fact decides which losses are allowed (Patton 2011). Three model families compete on realised
+variance: the GARCH recursion on daily returns, the HAR regression on realised measures, and
+machine-learning models that pool across stocks. Evaluation splits into accuracy (how close) and
+calibration (how honest), and the thesis is about the second. The M6 competition is the external
+case where calibration was measured without the models being known.
+
+Written for a reader who knows econometrics but not volatility forecasting: plain words first,
+one formula second, and why it matters for the thesis. Draft material in
+notes/literature_review_hypotheses.pdf and notes/primer.md. Target length eight to ten pages.
+-->
+
+## Variance as a forecast target
+
+<!-- Squared returns are an unbiased but noisy proxy; intraday realised variance (five-minute,
+subsampled) is far less noisy (cipollini2026volare for the data, Patton 2011 for the proxy
+argument). Overnight variance and why it is added back (decision 2, discussed fully in Chapter 3).
+The log transform and the retransformation problem: the mean of the log sits below the log of the
+mean for a right-skewed variable, which is the thread picked up in Chapter 7. -->
+
+## Three model families
+
+### Conditional variance from daily returns: GARCH and GJR
+
+<!-- GARCH(1,1) as exponential smoothing of squared returns plus mean reversion (the Bergmeir
+course wording, notes/ffds_course_assessment.md). The leverage term in GJR. Quasi-maximum
+likelihood as the training loss. hansen2005garch: hard to beat on daily data. -->
+
+### Regressions on realised measures: HAR
+
+<!-- corsi2009har: daily, weekly, monthly averages as regressors; a long-memory shape from three
+lags. Fitted by OLS on the log. bollerslev2016harq as the measurement-error extension. -->
+
+### Machine learning on realised variance
+
+<!-- christensen2023ml and zhang2024intraday: trees and networks on realised measures, usually
+pooled across stocks. Global models predict each series on its own; the cross-stock information
+enters only through shared parameters (Montero-Manso and Hyndman 2020; reference to add). Tree
+saturation: a leaf averages training targets, so a tree cannot forecast beyond the training
+range. This is the candidate mechanism for machine-learning overconfidence in a crisis. -->
+
+## Evaluating variance forecasts
+
+### Accuracy: robust losses
+
+<!-- patton2011loss: with a noisy proxy only a family of losses ranks models consistently; QLIKE
+and MSE are the two used, on the variance scale, never on the log scale. The relative-to-GARCH
+column as the Hansen and Lunde yardstick. Diebold-Mariano with Newey-West for overlapping
+horizons. -->
+
+### Calibration: is the forecast honest?
+
+<!-- Mincer-Zarnowitz regression of realised on forecast, slope one and intercept zero under
+calibration; slope below one means the forecast moves too much or sits too low in high states.
+Coverage of central intervals, the interval score, MSIS, the PIT histogram. Why coverage alone is
+gameable and must be paired with a width-penalising score. The distinction the thesis rests on: a
+model can be accurate and overconfident at the same time. -->
+
+## The M6 competition
+
+<!-- Design, scoring (RPS for forecasts, IR for the investment track), the 163-team leaderboard,
+Hypothesis 7 and its calibration curve. The IJF special issue methods and which of them describe a
+variance model: AdaVol (de Vilmarest and Werge), Vilar's regression to the trend, SebastianR's
+bootstrap covariance with t Monte Carlo, Staněk's hypernetworks. DECISIONS.md entry 6 has the
+references and ranks. The Makridakis, Spiliotis and Michailidis shrinkage benchmark. -->
+
+## Where this thesis sits
+
+<!-- One paragraph. The accuracy literature has like-for-like comparisons; the calibration
+literature has the M6 result without models. This thesis joins them with one forecast table and
+one set of scores across two settings. -->

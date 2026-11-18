@@ -1,0 +1,52 @@
+# Introduction
+
+<!--
+Argument of the chapter. The M6 competition found that forecasters were overconfident about stock
+returns, but nobody could say which models produced that overconfidence, because submissions were
+quintile probabilities and the methods behind them were mostly undocumented. This thesis
+reimplements the documented top methods and the classic variance models, scores them in the M6
+setting against the real leaderboard, and then moves the same models to a panel where realised
+variance is observed. The move is not a convenience: ranks are invariant to the scale of the
+variance, so M6 cannot see variance overconfidence at all. Chapter 5 proves that; this chapter
+states it.
+
+Target length three to four pages. Sources: DECISIONS.md entry 1, entry 6 (the scale-invariance
+finding in the SebastianR check), the M6 paper (makridakis2025m6, Hypothesis 7).
+-->
+
+## The M6 finding
+
+<!-- The competition in two paragraphs: 100 assets, quintile probabilities, RPS, 163 teams,
+Hypothesis 7. Forecasters put too much mass on the extreme quintiles. Cite makridakis2025m6. -->
+
+## What ranks cannot see
+
+<!-- Plain words first: if every asset's variance is doubled, the ordering of returns does not
+change, so the quintile probabilities do not change, so the RPS does not change. One formula:
+P(r_i in quintile q) depends on the standardised returns only. Why it matters: the overconfidence
+M6 measured is about dependence and the shape of the return distribution, not about the level of
+variance that GARCH and the machine-learning models actually forecast. Forward reference to
+Chapter 5, where the rebuilt SebastianR model doubles the variance and still reaches the top of
+the leaderboard. -->
+
+## Research question and the two settings
+
+<!-- The question as fixed with the supervisor on 16 Sep 2026. Setting one: M6, 2022-23, external
+yardstick. Setting two: VOLARE, 40 US stocks, 2015-2026, realised variance observed, so
+under-estimation is testable directly. Why 20 trading days is the horizon that joins them
+(decision 4). -->
+
+## Contributions
+
+<!-- Three, in order of importance.
+1. The documented M6 methods identified and scored against the leaderboard, with the calibration
+   curve redrawn around them.
+2. A like-for-like comparison of GARCH, HAR and a gradient-boosting model on realised variance,
+   with the pooled HAR separating the pooling gain from the nonlinearity gain (entry 12).
+3. A direct test of overconfidence: Mincer-Zarnowitz slopes, coverage and interval scores by
+   horizon and regime, with the mechanisms (tree saturation, log retransformation, training-loss
+   mismatch) tested rather than asserted. -->
+
+## Outline
+
+<!-- One sentence per chapter. -->

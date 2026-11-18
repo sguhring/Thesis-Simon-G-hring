@@ -1,0 +1,16 @@
+# Robustness {#sec-robustness}
+
+<!--
+Every table here is generated. Rows planned, in the order the main text points to them:
+
+- The `_median` rows of the scores table (Chapter 6 shows the eight primary rows).
+- The MSE column and the bias decomposition (decision 2: MSE is a robustness column because the
+  overnight term makes the target noisy).
+- After-close earnings days: `keep`, `bv5` and `medrv5` (decision 3; config.yaml `earnings_days`).
+- Per-stock Diebold-Mariano with a panel correction (entry 13).
+- AdaVol: Table 1 as published, the authors' notebook version, and the tuned learning rate
+  (entry 6).
+- Conformal recalibration of the intervals from pre-origin standardised errors: the gap between
+  raw and recalibrated coverage is how much of the overconfidence is removable (Milestone 3;
+  notes/ffds_course_assessment.md item 8).
+-->

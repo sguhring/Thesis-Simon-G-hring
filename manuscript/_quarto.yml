@@ -1,0 +1,42 @@
+project:
+  type: book
+  output-dir: _book
+
+book:
+  title: "Which models get volatility right?"
+  subtitle: "Overconfidence in machine-learning and GARCH forecasts of stock return variance"
+  author: "Simon Gühring"
+  date: today
+  chapters:
+    - index.qmd
+    - 01_introduction.qmd
+    - 02_background.qmd
+    - 03_data.qmd
+    - 04_methods.qmd
+    - 05_m6_replication.qmd
+    - 06_accuracy_volare.qmd
+    - 07_calibration_volare.qmd
+    - 08_discussion.qmd
+    - references.qmd
+  appendices:
+    - 90_robustness.qmd
+    - 91_specifications.qmd
+    - 92_reproducibility.qmd
+
+bibliography: references.bib
+
+# Figures are written by `make figures` as PDF and PNG with the same stem. Chapters reference the
+# stem without an extension; each output format picks its own file.
+format:
+  pdf:
+    documentclass: scrreprt
+    toc: true
+    lof: true
+    lot: true
+    number-sections: true
+    default-image-extension: pdf
+    fig-pos: "H"
+  docx:
+    toc: true
+    number-sections: true
+    default-image-extension: png

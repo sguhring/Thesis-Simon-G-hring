@@ -452,3 +452,42 @@ line charts restore the time dimension, and one of them changes how the h = 20 r
   argued or is dominated by the extra variance the ratio introduces; this needs a direct look at the
   2020 forecasts before entry 11's reasoning can stand in the manuscript. It is also the likely
   source of the h = 20 MSE blow-up (1391.9) already flagged in the scores table.
+
+## 14. Manuscript structure: eight chapters, one Quarto book (decided, 18 Nov 2026)
+
+`manuscript/` is a Quarto book (`_quarto.yml`), one file per chapter, rendered with `make manuscript`
+to PDF and docx. Entry 1's order stands (M6 first, then the transfer); what changes is the cut
+between chapters.
+
+| chapter | file | what it must argue |
+|---|---|---|
+| 1 Introduction | `01_introduction.qmd` | the M6 finding, why ranks cannot see variance, the question |
+| 2 Background | `02_background.qmd` | target, three model families, accuracy against calibration, M6 |
+| 3 Data | `03_data.qmd` | decisions 2, 3, 5; the target is a construction and both choices are tested |
+| 4 Methods | `04_methods.qmd` | the forecast-table contract, each model's training loss, ranks step, scores |
+| 5 M6 replicated | `05_m6_replication.qmd` | three methods identified; a doubled variance still tops the leaderboard |
+| 6 Accuracy on VOLARE | `06_accuracy_volare.qmd` | the ladder, horizon, DM, the covid episode |
+| 7 Calibration on VOLARE | `07_calibration_volare.qmd` | MZ, coverage with interval scores, regimes, the mechanisms |
+| 8 Discussion | `08_discussion.qmd` | the two settings together, limitations |
+| Appendices | `90_`, `91_`, `92_` | robustness rows, specifications, reproducibility |
+
+**Why these cuts.** (i) The title question is about calibration and the old skeleton listed it as one
+line inside "Transfer"; accuracy (which models get volatility right) and calibration (overconfidence)
+are different questions and get a chapter each. (ii) There was no background chapter. (iii) "Model
+representation" came before "Data", so the models were described before the target they forecast
+was defined; now data, then methods. (iv) The mechanisms (tree saturation, log retransformation,
+training-loss mismatch, the ratio target) live in chapter 7 where they are tested, so the discussion
+stays short. (v) The scale-invariance finding of entry 6 (a common scale factor cannot change ranks,
+so M6 cannot see variance overconfidence) is the bridge between the two settings: stated in chapter
+1, proved in chapter 5, used in chapter 8.
+
+**Sized to the schedule.** Chapter 5 is written so that its first three sections stand on the three
+validation checks that already exist; the distribution-to-ranks module (Milestone 2 item 1) upgrades
+the last two sections rather than gating the chapter.
+
+**Mechanics.** Figures are referenced by stem without an extension; `default-image-extension` picks
+PDF for the PDF output and PNG for the docx. Tables are included from `manuscript/tables` with the
+`include` shortcode, so no number in the manuscript is typed by hand. The scores table should be
+split per horizon with a caption and a `tbl-` label by `run_scores.py` before chapter 6 is written.
+Front matter (abstract in English and Portuguese, lists of figures and tables) follows the school
+template, still to be checked.

@@ -1,0 +1,29 @@
+# Discussion and conclusion
+
+<!--
+Argument of the chapter. Short, because the mechanisms were tested in Chapter 7 and do not need
+retelling. Three things to say: what the two settings show together, what the answer to the
+title question is, and what the thesis cannot claim. Target length four to five pages.
+-->
+
+## The two settings read together
+
+<!-- M6 measured overconfidence in a space where variance level is invisible; VOLARE measures it
+where it is not. The same models rank differently under RPS and under QLIKE, and the chapter says
+why. What a future competition would need to collect to identify variance overconfidence. -->
+
+## Which models get volatility right
+
+<!-- The answer by horizon and by regime, accuracy and calibration side by side. Where the
+machine-learning model earns its place and where the pooled linear model is the honest choice. -->
+
+## Limitations
+
+<!-- 40 large US stocks and one crisis. The regime windows cover 85 percent of the test days until
+decision 5 is revised. The AdaVol version reported and the initialisation sensitivity. The ratio
+target puzzle if it is not resolved. The M6 benchmarks depend on one correlation estimator. What
+was cut and why (decision 8). -->
+
+## Conclusion
+
+<!-- Half a page. -->

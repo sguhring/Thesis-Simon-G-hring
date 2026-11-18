@@ -1,0 +1,59 @@
+# The M6 competition replicated
+
+<!--
+Argument of the chapter. Three documented top methods can be rebuilt closely enough to be
+identified in the leaderboard: the rebuilds correlate 0.76 (AdaVol, with correlation), 0.975
+(Vilar) and 0.99 (SebastianR) with what the teams submitted and land within a few ten-thousandths
+of their RPS. Two of them contain no variance model at all, and the one that does is dominated,
+for the RPS, by the dependence assumption. A zero-mean model whose simulated variance is twice the
+sample variance reaches the top of the forecasting leaderboard. So the RPS cannot distinguish a
+calibrated variance model from one that doubles every variance, and the overconfidence M6 measured
+is about dependence and distribution shape. This is the bridge to Chapters 6 and 7.
+
+Status: the three validation checks exist as scripts (notebooks/adavol_m6_check.py,
+vilar_m6_check.py, sebrad_m6_check.py) and the RPS and IR functions are in evaluate/scores.py.
+The module that runs every model of Chapter 4 through the common distribution-to-ranks step and
+writes p_q1..p_q5 is still to be written (CLAUDE.md, Milestone 2 item 1). The chapter is
+written so that the first three sections stand on the checks alone; the last two need the module.
+Target length eight to ten pages.
+-->
+
+## Reproducing the leaderboard
+
+<!-- The scoring code reproduces the published RPS of teams b1002bc9, db21f28b and 7cb34dbb from
+their submissions exactly. Table: team, rank, published RPS, reproduced RPS (generated). -->
+
+## Three methods rebuilt
+
+### AdaVol
+
+<!-- Entry 6. Parameter paths reproduced to machine precision on the S&P 500; the three
+departures of the authors' notebook from their Table 1; the initialisation sensitivity; the
+forecasting step with and without a correlation matrix. -->
+
+### Vilar: regression to the trend
+
+<!-- The mixed rule, correlation 0.975 with the submissions, 0.995 for the last three. Quintile
+probabilities only, so this method has no row in the VOLARE chapters. -->
+
+### SebastianR: bootstrap covariance and t Monte Carlo
+
+<!-- Correlation 0.99 with submissions 8 to 12. The unscaled t(4) doubles the variance. The
+forecasts carry almost no direction. -->
+
+## What the ranks cannot see
+
+<!-- The chapter's result. A common scale factor cannot change ranks, so the doubled variance is
+invisible in M6 and only testable on VOLARE. For AdaVol, the dependence assumption moves the RPS
+about forty times more than the choice between the two published versions. Figure: RPS of the
+rebuilt models under independent assets against a 250-day correlation matrix (to generate). -->
+
+## The calibration curve redrawn
+
+<!-- Hypothesis 7's curve with the identified models marked on it. Needs the module. -->
+
+## Benchmarks in the M6 setting
+
+<!-- GARCH, HAR, LightGBM and naive run through the same distribution-to-ranks step and scored
+with the organisers' RPS; the symmetric-probability shrinkage benchmark. Table against the
+leaderboard quantiles. Needs the module. -->

@@ -1,0 +1,61 @@
+# Data
+
+<!--
+Argument of the chapter. The daily truth the models are scored against is a construction, not an
+observation: open-to-close realised variance plus the squared overnight return, with after-close
+earnings days repaired. Both choices are tested, not assumed, and both change what "too little
+variance" would mean. The chapter ends with the test period cut into regimes fixed before any
+model was run.
+
+Milestone 1 material: the data chapter draft and the exploration figures from
+notes/data_preparation_explained.pdf and notes/figures. Those figures need to be regenerated into
+manuscript/figures by the pipeline before they are referenced here (CLAUDE.md: nothing the
+manuscript depends on lives in notes/). Target length six to eight pages.
+-->
+
+## Sources
+
+<!-- VOLARE (cipollini2026volare): 40 US stocks, five-minute subsampled realised variance and the
+median realised variance, 2015 to 2026. Yahoo daily prices for close-to-close and overnight
+returns, dividend-adjusted. The M6 organisers' files: asset list and the 163 teams' submissions.
+Table: the 40 tickers with sector and the number of trading days (generated). -->
+
+## The target: close-to-close variance
+
+<!-- Decision 2. Plain words: the models forecast the variance of the close-to-close return, but
+VOLARE measures the trading day only, so the overnight move is added back. One formula:
+rv_target_t = rv5_ss_t + o_t^2. Why it matters: without the overnight term a perfectly calibrated
+model appears to over-forecast by about sixty percent, and the test of under-estimation would
+measure the missing hours. Evidence from notebooks/decisions_2_3.ipynb: squared return over target
+near one under (a), well above one under (b) for every stock. The cost: one noisy squared return
+per day, which is why QLIKE and interval scores carry the results and MSE is a robustness column.
+Dividend adjustment of the overnight return. -->
+
+## After-close earnings days
+
+<!-- Decision 3. The 459 stock-days where the 16:00 to 16:05 move belongs to the next day's
+return but lands in that day's realised variance. The repair: medrv5 on flagged days. The
+comparison of the candidate repairs (rv5_ss 6.0, bv5 3.2, medrv5 1.6 times the normal level).
+The flag kept as a feature and as a dummy. Robustness in Appendix A. -->
+
+## Sample and descriptive statistics
+
+<!-- The panel: 40 stocks times 2,932 days. Figure: the cross-sectional mean annualised
+volatility over the sample with the regime windows shaded (a version of fig_volatility_path
+without forecasts, or the Milestone 1 figure regenerated). Table: distribution of the daily target,
+per-stock mean and the share of variance from the overnight term. The three-year warm-up before
+the first origin. -->
+
+## Regimes
+
+<!-- Decision 5. Calendar windows from config.yaml: calm (2018-19), covid (15 Feb to 30 Jun 2020),
+recovery (Jul 2020 to Dec 2021), rate shock (2022), post-2023 (Jan 2023 to Mar 2025), tariff
+shock (Apr to Jun 2025), fixed before any model was run so they cannot be tuned to results. VIX
+terciles over test days as a second cut. State that 325 of the 2,177 test days fall outside every
+window, 294 of them the most recent fourteen months, and how that is handled (entry 13; open with
+the supervisor). -->
+
+## The M6 universe
+
+<!-- The 100 assets, the twelve four-week submission windows, what the organisers' files contain
+and what they do not (no team code). -->

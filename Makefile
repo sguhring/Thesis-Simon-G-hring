@@ -30,4 +30,7 @@ manuscript/figures/fig_ladder.pdf: data/processed/scores.parquet src/thesis/eval
 test:
 	$(PY) -m pytest -q
 
-.PHONY: all m6-data panel features forecasts scores figures test
+manuscript:
+	cd manuscript && quarto render
+
+.PHONY: all m6-data panel features forecasts scores figures test manuscript

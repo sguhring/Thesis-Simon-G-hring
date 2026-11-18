@@ -1,0 +1,10 @@
+# Model specifications and settings {#sec-specifications}
+
+<!--
+The frozen design values from config.yaml (sample, target, horizons, origins, regimes, models)
+and, per model, the hyperparameter grid, the tuning rule and the monthly re-estimation schedule
+(entries 10 and 11). The model-name conventions: `_median` for a log-scale model retransformed
+without the variance correction, `_ratio` for the ratio target. The forecast-table contract from
+src/thesis/models/base.py: one row per asset, origin and horizon with the variance, the return
+quantiles and the quintile probabilities.
+-->

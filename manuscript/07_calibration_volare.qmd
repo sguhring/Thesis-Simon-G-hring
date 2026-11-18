@@ -1,0 +1,87 @@
+# Calibration and overconfidence
+
+<!--
+Argument of the chapter. This is the chapter the title asks for. Accuracy and calibration are
+different questions, and the models that win Chapter 6 are not necessarily the honest ones.
+Three measures carry it: the Mincer-Zarnowitz slope, coverage paired with the interval score, and
+the regime cut. Then the mechanisms, each tested against the forecast table rather than asserted:
+trees cannot forecast outside their training range; a log-scale model retransformed without the
+variance correction forecasts the median, which sits below the mean; the models are trained under
+different losses so their point forecasts are different statistics; and the ratio target, meant
+to fix the first mechanism, made the crisis worse.
+
+Sources: entries 9, 11, 13; notes/ffds_course_assessment.md items 3, 6, 8, 9. MSIS and PIT are
+not yet in run_scores.py (Milestone 2 item 3). The conformal recalibration row is a Milestone 3
+addition. Target length ten to twelve pages.
+-->
+
+## Look at the data first
+
+<!-- The cross-sectional mean annualised volatility, realised against three models' one-day
+forecasts, whole period and zoomed on covid. At the peak realised volatility reaches about 220
+percent a year while every model tops out between 100 and 118, LightGBM lowest. The visual form of
+a slope below one. The Bergmeir warning applies: a forecast path overlaid on the realised path is
+not evidence on its own; the scores below are. -->
+
+![Cross-sectional mean annualised volatility of the 40 stocks, realised and forecast one day ahead, with the covid window enlarged.](figures/fig_volatility_path){#fig-volatility-path}
+
+## Mincer-Zarnowitz
+
+<!-- Slope with its 95 percent HAC interval against the line at one, by model and horizon. Then
+the decile plot: mean log realised against mean log forecast by forecast decile, which sits
+below the diagonal by construction and is read for its slope and for how the gap widens in the
+top deciles. -->
+
+![Mincer-Zarnowitz slope with 95 percent Newey-West interval, by model and horizon.](figures/fig_mz_beta){#fig-mz-beta}
+
+![Mean log realised variance against mean log forecast by forecast decile, GARCH(1,1), pooled HAR and LightGBM.](figures/fig_mz_calibration){#fig-mz-calibration}
+
+## Coverage and interval scores
+
+<!-- Empirical minus nominal coverage at 90, 95 and 99 percent, primary rows and `_median` rows
+in separate panels. Coverage alone is gameable, so the interval score and MSIS sit next to it.
+PIT histograms for the three models of the decile plot. -->
+
+![Empirical minus nominal coverage of the central intervals at the 90, 95 and 99 percent levels.](figures/fig_coverage){#fig-coverage}
+
+## By regime and by volatility level
+
+<!-- QLIKE relative to GARCH by calendar regime and VIX tercile, the model-by-regime heatmap.
+Covid is where the ranking changes; AdaVol in covid is the cell that forced the colour scale to
+saturate at the 90th percentile. State how much of the test period the windows cover (entry 13).
+-->
+
+![QLIKE relative to GARCH(1,1) by calendar regime and VIX tercile.](figures/fig_qlike_regime){#fig-qlike-regime}
+
+## Mechanisms
+
+### Tree saturation
+
+<!-- A leaf averages training targets, so a tree fitted on 2015-2019 cannot exceed the 2018 peaks
+in March 2020 while the GARCH recursion can. Test: the share of covid days on which the LightGBM
+forecast sits at or near its training-range ceiling. -->
+
+### Retransformation from the log scale
+
+<!-- exp of a log forecast is a median-type forecast of a right-skewed variable and sits below
+the mean. The `_median` rows against their variance-corrected twins: coverage drops by about three
+points and the log ratio of realised to forecast moves from negative to about zero. Why QLIKE,
+minimised by the conditional mean, punishes the median rows. -->
+
+### Training-loss mismatch
+
+<!-- QML for GARCH, OLS on the log for HAR, L2 on the log for LightGBM. The point forecasts are
+different statistics of the predictive distribution, so part of what reads as overconfidence is
+a loss choice. -->
+
+### The ratio target
+
+<!-- Entry 13. The ratio target was introduced so a tree can extrapolate the level in a crisis
+and it loses about twice as much as the level target through covid. A direct look at the 2020
+forecasts is needed before entry 11's reasoning can stand; the h = 20 MSE blow-up is likely the
+same thing. Resolve before this section is written. -->
+
+## Which models are overconfident, and when
+
+<!-- The chapter's summary table: for each model and horizon, slope, coverage at 95, MSIS, and
+the covid-regime relative QLIKE, generated. One paragraph of plain words on each model family. -->

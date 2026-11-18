@@ -1,0 +1,9 @@
+# Reproducibility {#sec-reproducibility}
+
+<!--
+The repository, the pipeline (`make panel`, `features`, `forecasts`, `scores`, `figures`,
+`manuscript`), where the raw data come from and under which licence (VOLARE CC BY 4.0, Yahoo, the
+M6 organisers' repository), the test suite, and the decisions log as the record of every design
+choice with its evidence. Other teams' M6 code was used for validation only and reimplemented,
+not copied.
+-->
