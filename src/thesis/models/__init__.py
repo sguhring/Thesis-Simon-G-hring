@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from functools import partial
 
-from thesis.models import adavol_forecast, garch, har, har_pooled, lightgbm_model, naive
+from thesis.models import adavol_forecast, garch, har, har_pooled, lightgbm_model, naive, sebrad
 
 MODELS = {
     "naive": naive.fit_predict,
@@ -23,6 +23,7 @@ MODELS = {
     "har": har.fit_predict,
     "har_pooled": har_pooled.fit_predict,   # pooled (decision 12)
     "adavol": adavol_forecast.fit_predict,
+    "sebrad": sebrad.fit_predict,             # + sebrad_scaled (decision 15)
     "lgbm": lightgbm_model.fit_predict,       # pooled: receives all stocks at once (attribute `pooled`)
 }
 

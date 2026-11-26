@@ -4,7 +4,7 @@ import pytest
 
 from thesis.evaluate.rolling import fit_windows
 from thesis.models import MODELS
-from thesis.models import adavol_forecast, garch, har, har_pooled, lightgbm_model, naive
+from thesis.models import adavol_forecast, garch, har, har_pooled, lightgbm_model, naive, sebrad
 from thesis.models.adavol import adavol
 from thesis.models.base import add_scale_feature, qcol
 
@@ -217,3 +217,32 @@ def test_multi_step_sum_handles_unit_persistence():
     out = adavol_forecast.multi_step_sum(np.array([2.0, 2.0]), np.array([1.0, 1.0]), np.array([1.0, 0.5]), 3)
     assert out[0] == pytest.approx(6.0)                  # 3 days at the full gap: 1 + 1 each
     assert out[1] == pytest.approx(3 + 1 * (1 + 0.5 + 0.25))
+
+
+def test_sebrad_is_the_three_year_sample_variance_through_an_unscaled_t(features, cfg):
+    g = one(features)
+    windows = fit_windows(g["date"], cfg)
+    fc = sebrad.fit_predict(g, windows, cfg["horizons"], cfg)
+    spec = cfg["models"]["sebrad"]
+    day = windows[2][0]
+    past = g[(g["date"] > day - pd.Timedelta(days=round(spec["years"] * 365))) & (g["date"] <= day)]
+    s2 = past["ret"].var()
+    row = lambda model, h: fc[(fc["model"] == model) & (fc["horizon"] == h) & (fc["origin"] == day)].iloc[0]
+    # as published: a t(4) with the sample variance as its scale has twice that variance
+    assert row("sebrad", 1)["var"] == pytest.approx(2 * s2) and row("sebrad", 20)["var"] == pytest.approx(40 * s2)
+    assert row("sebrad_scaled", 1)["var"] == pytest.approx(s2)
+    # one day ahead the quantiles are those of the t(4) itself; the scaled row shrinks them by sqrt(2)
+    assert row("sebrad", 1)["q_0.975"] == pytest.approx(np.sqrt(s2) * 2.776445, rel=1e-5)
+    assert row("sebrad_scaled", 1)["q_0.975"] == pytest.approx(row("sebrad", 1)["q_0.975"] / np.sqrt(2))
+    # twenty days: symmetric, and the simulated spread matches the stated variance
+    assert row("sebrad", 20)["q_0.5"] == pytest.approx(0.0, abs=1e-12)
+    assert row("sebrad", 20)["q_0.025"] == pytest.approx(-row("sebrad", 20)["q_0.975"])
+    assert row("sebrad", 20)["q_0.75"] / np.sqrt(row("sebrad", 20)["var"]) == pytest.approx(0.6745, abs=0.03)
+
+
+def test_sebrad_drops_moves_of_forty_percent_or_more(features, cfg):
+    g = one(features).copy()
+    windows = fit_windows(g["date"], cfg)
+    base = sebrad.fit_predict(g, windows, [1], cfg)
+    g.loc[g.index[300], "ret"] = 0.9
+    assert sebrad.fit_predict(g, windows, [1], cfg)["var"].to_numpy() == pytest.approx(base["var"].to_numpy(), rel=0.01)

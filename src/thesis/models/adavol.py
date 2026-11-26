@@ -18,7 +18,9 @@ beta_1..beta_q) is estimated. After each observation theta takes one AdaGrad ste
 quasi-likelihood loss  l_t = (x_t^2 / sigma2_t + log sigma2_t) / 2  (WW eq. 2.3) and is projected back
 onto {theta >= 0, sum(theta) <= 1} (WW eq. 3.3). One pass over the data, no re-estimation.
 
-The authors' notebook departs from Table 1 in three places. Each one is an argument of `adavol`, so
+The authors' S&P 500 demo notebook departs from Table 1 in three places (their M6 notebook,
+gitlab.com/JdeVilmarest/m6-ijf, forecasts with theta_t; see DECISIONS.md entry 6 for what else it
+changes). Each one is an argument of `adavol`, so
 notebooks/adavol_vs_authors.py can reproduce the notebook exactly and measure what each one changes:
 
 x0             The notebook spends its first observation on initialisation: the running mean starts

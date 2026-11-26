@@ -1,59 +1,316 @@
-# The M6 competition replicated
+# The M6 competition replicated {#sec-m6}
 
 <!--
-Argument of the chapter. Three documented top methods can be rebuilt closely enough to be
-identified in the leaderboard: the rebuilds correlate 0.76 (AdaVol, with correlation), 0.975
-(Vilar) and 0.99 (SebastianR) with what the teams submitted and land within a few ten-thousandths
-of their RPS. Two of them contain no variance model at all, and the one that does is dominated,
-for the RPS, by the dependence assumption. A zero-mean model whose simulated variance is twice the
-sample variance reaches the top of the forecasting leaderboard. So the RPS cannot distinguish a
-calibrated variance model from one that doubles every variance, and the overconfidence M6 measured
-is about dependence and distribution shape. This is the bridge to Chapters 6 and 7.
+Argument of the chapter (DECISIONS.md entry 16, proposed 26 Nov 2026, to confirm with Nicolò). The
+organisers stated Hypothesis 7 as a claim about variance ("smaller variance than observed in the
+data") and tested it with a calibration curve of rank probabilities for the 38 teams that beat the
+benchmark. The chapter reproduces the leaderboard and that test, extends the test to the 100 teams
+left out (far more overconfident) and to single teams, rebuilds three top methods closely enough to
+identify them, shows that they are close to calibrated in the organisers' sense, and shows that a
+rank probability does not contain the level of the variance. So the variance part of the hypothesis
+is untested, and Chapters 6 and 7 test it where the variance is observed.
 
-Status: the three validation checks exist as scripts (notebooks/adavol_m6_check.py,
-vilar_m6_check.py, sebrad_m6_check.py) and the RPS and IR functions are in evaluate/scores.py.
-The module that runs every model of Chapter 4 through the common distribution-to-ranks step and
-writes p_q1..p_q5 is still to be written (CLAUDE.md, Milestone 2 item 1). The chapter is
-written so that the first three sections stand on the checks alone; the last two need the module.
-Target length eight to ten pages.
+Status (26 Nov 2026): all sections drafted. Every table, figure and number in the text is generated
+by `python -m thesis.evaluate.m6_replication` (tables/m6_*.md, figures/fig_m6_replication and
+fig_m6_calibration*, _variables.yml section m6). Walk-throughs: notebooks/m6_methods_tutorial.ipynb
+and notebooks/m6_hypothesis7_for_supervisor.ipynb; the record is DECISIONS.md entries 6 and 16.
+Open with Nicolò: the framing of entry 16; the AdaVol proposal of entry 6 (25 Nov).
+
+Not in the chapter, by design: GARCH, HAR, LightGBM and naive run through the common
+distribution-to-ranks step and scored with the organisers' RPS (CLAUDE.md, Milestone 2 item 1). Under
+entry 16 this is an extension and would become a last section, "Benchmarks in the M6 setting"; the
+market-demeaning step of AdaGaussMC belongs to that common step (entry 6).
+Target length ten to twelve pages.
 -->
+
+The M6 competition asked for something narrower than a forecast of returns or of volatility. For
+each of 100 assets and each of 12 four-week periods, a team submitted five probabilities: the
+chance that the asset's return over the period would fall in the lowest fifth of the 100 returns,
+the second fifth, and so on up to the highest [@makridakis2025m6]. The submissions were scored
+with the ranked probability score (RPS), and the teams at the top of that ranking are the natural
+candidates for "methods that work".
+
+Before the competition began, the organisers stated a hypothesis about these forecasts, their
+Hypothesis 7: "Teams will be measurably overconfident in the accuracy of their forecasts, on
+average. Namely, forecasts will be less dispersed and have smaller variance than observed in the
+data" [@makridakis2025m6]. After the competition they accepted it. The hypothesis is worded as a
+statement about variance. The test that led to its acceptance examines the submitted probabilities
+of ranks.
+
+This chapter takes both halves seriously. It first checks the scoring against the published
+leaderboard and reproduces the organisers' test, for the teams they examined and for the teams
+they left out. It then asks what the best methods were, and whether what the teams describe is
+what they submitted. Three teams in the top ten of the forecasting track published their code.
+Each method is rebuilt here from that code, applied at the 12 submission dates with only the data
+available on each date, and compared with the probabilities the organisers recorded for the team.
+The comparison has a purpose beyond bookkeeping: a method can only be taken to the second setting
+of this thesis, where the realised variance is observed, if it is the method that earned the
+score. The last section shows why a test on rank probabilities cannot settle a statement about
+variance, which is the reason for that second setting.
 
 ## Reproducing the leaderboard
 
-<!-- The scoring code reproduces the published RPS of teams b1002bc9, db21f28b and 7cb34dbb from
-their submissions exactly. Table: team, rank, published RPS, reproduced RPS (generated). -->
+The first check concerns the score itself. For one asset with submitted probabilities
+$p_1,\dots,p_5$ and outcome $o_1,\dots,o_5$ (one for the fifth the asset ended in, zero
+otherwise),
+
+$$
+\mathrm{RPS} = \frac{1}{5}\sum_{k=1}^{5}\left(\sum_{j\le k} p_j - \sum_{j\le k} o_j\right)^2 ,
+$$
+
+averaged over the assets and then over the periods. The score compares cumulative probabilities,
+so placing weight one fifth away from the outcome costs less than placing it four fifths away.
+A team that submits 0.2 for every fifth scores 0.16; this is the organisers' benchmark, and only
+a minority of teams beat it.
+
+@tbl-m6-leaderboard recomputes the RPS of the three teams from their submissions with the scoring
+function used throughout this thesis. All three published scores are reproduced to the fifth
+decimal. Any difference between a team and a rebuild below therefore comes from the forecasts and
+not from how they are scored.
+
+{{< include tables/m6_leaderboard.md >}}
+
+## The overconfidence test reproduced
+
+The organisers evaluate Hypothesis 7 with a calibration curve [@makridakis2025m6, Figure 12]. The
+submitted probabilities are sorted into bins of width 0.05, with all five fifths, all assets and
+all periods taken together, and for each bin the mean probability stated is set against the share
+of cases in which the asset did end in that fifth. A calibrated forecaster lies on the diagonal:
+of all the cases given a probability of 0.3, three in ten occur. The organisers apply the test to
+the teams that beat the benchmark.
+
+Of the {{< var m6.h7.n_teams >}} teams on the leaderboard, {{< var m6.h7.winners.n >}} scored below 0.16, which is
+the number the organisers report, {{< var m6.h7.losers.n >}} scored above it, and {{< var m6.h7.n_flat >}}
+submitted 0.2 for every fifth throughout. The blue line of @fig-m6-calibration is the curve for
+the first group and reproduces what the organisers describe. Probabilities near
+{{< var m6.h7.winners.stated_030_035 >}} came true in {{< var m6.h7.winners.came_true_030_035 >}} of the cases and
+those near {{< var m6.h7.winners.stated_045_050 >}} in {{< var m6.h7.winners.came_true_045_050 >}}, while the
+lowest bin, with a mean stated probability of {{< var m6.h7.winners.low_stated >}}, came true in
+{{< var m6.h7.winners.low_came_true >}}. Extreme probabilities, towards zero and towards one, were not
+borne out, and on this evidence the hypothesis was accepted.
+
+![The organisers' calibration curve for the teams that beat the benchmark of 0.2 for every fifth, and the same curve for the teams that scored worse than it (top): mean stated probability in bins of width 0.05 against the share of cases that came true, all fifths, assets and periods pooled. Number of probabilities in each bin, on a logarithmic scale (bottom).](figures/fig_m6_calibration){#fig-m6-calibration}
+
+Three features of this result matter for what follows. To state them compactly, each curve is
+summarised by one number: the least-squares slope of the realised frequency on the stated
+probability, both measured from 0.2. A slope of one means that outcomes follow the stated
+probabilities one for one; a slope below one means that the probabilities lie too far from 0.2,
+which is overconfidence in the organisers' sense; a slope of zero means that they carry no
+information. @tbl-m6-calibration gives the slopes with intervals obtained by resampling the 12
+periods, and @tbl-m6-calibration-curve in the appendix gives the curves bin by bin.
+
+{{< include tables/m6_calibration.md >}}
+
+First, among the teams that were tested the deviation is confined to a small part of the
+forecasts. Between 0.10 and 0.30, where {{< var m6.h7.winners.share_010_030 >}} percent of their
+probabilities other than 0.2 lie, the curve is on the diagonal. Only
+{{< var m6.h7.winners.share_above_035 >}} percent of those probabilities are above 0.35 and
+{{< var m6.h7.winners.share_above_050 >}} percent above 0.5, and it is these that bend the curve. The
+pooled slope is {{< var m6.h7.winners.slope >}}.
+
+Second, the teams that were left out of the test are far more overconfident than those in it.
+For the {{< var m6.h7.losers.n >}} teams that scored worse than the benchmark the slope is
+{{< var m6.h7.losers.slope >}}: whatever these teams stated, the outcome occurred about one time in five,
+and a stated probability of {{< var m6.h7.losers.high_stated >}} came true in
+{{< var m6.h7.losers.high_came_true >}} of the cases. Their probabilities lie on average
+{{< var m6.h7.losers.distance >}} from 0.2, against {{< var m6.h7.winners.distance >}} for the teams that beat the
+benchmark. The overconfidence documented by the competition is thus mild among the teams on which
+it was tested and severe among those on which it was not.
+
+Third, a pooled curve cannot say which teams produce the deviation, nor what in their forecasts
+produces it. The first question is taken up below, once three of the methods have been
+identified. The second leads to the last section of the chapter.
 
 ## Three methods rebuilt
 
-### AdaVol
+A rebuild is compared with the team's submission in two ways. The first is the correlation between
+the two sets of probabilities, 500 numbers in each period (100 assets times five fifths). It does
+not involve the market outcome at all: it measures whether the same forecast was computed. The
+second is the RPS of both against what happened, which measures whether the rebuild performs the
+same. The correlation is the stricter test, because quite different forecasts can earn similar
+scores: the three teams of this chapter use three unrelated methods and finish within
+{{< var m6.all.rps_team_spread >}} of each other.
 
-<!-- Entry 6. Parameter paths reproduced to machine precision on the S&P 500; the three
-departures of the authors' notebook from their Table 1; the initialisation sensitivity; the
-forecasting step with and without a correlation matrix. -->
+{{< include tables/m6_replication.md >}}
 
-### Vilar: regression to the trend
+@tbl-m6-replication gives the result for the year and @fig-m6-replication the same comparison
+period by period; the numbers behind the figure are in @tbl-m6-replication-monthly. In single
+periods the RPS of a rebuild and of the submission can differ by up to
+{{< var m6.all.rps_gap_period_max >}} in either direction,
+because forecasts that agree almost everywhere still differ slightly on which assets they lean
+towards, and in any one period one of the two happens to lean the right way. Over the 12 periods
+these differences cancel, and all three rebuilds score within {{< var m6.all.rps_gap_year_max >}}
+of the team.
 
-<!-- The mixed rule, correlation 0.975 with the submissions, 0.995 for the last three. Quintile
-probabilities only, so this method has no row in the VOLARE chapters. -->
+![RPS of the team's submission and of the rebuilt method in each of the 12 periods (top), and the correlation between the two sets of probabilities (bottom). The dashed line is the benchmark of 0.2 for every fifth. Shaded periods are those the published code belongs to: stated by the author for SebastianR, inferred from the date of the data files for AdaGaussMC; Vilar's repository names none.](figures/fig_m6_replication){#fig-m6-replication}
 
-### SebastianR: bootstrap covariance and t Monte Carlo
+### Vilar: counting quintiles
 
-<!-- Correlation 0.99 with submissions 8 to 12. The unscaled t(4) doubles the variance. The
-forecasts carry almost no direction. -->
+Vilar's method does not model returns [@vilar2024quasi]. On every day each asset is assigned the
+fifth in which its trailing 20-day return fell among the 100 assets, and the forecast is built
+from how often the asset has been in each fifth. Two frequency vectors are averaged with equal
+weight: the asset's own (0.2 on the last 100 days, 0.2 on the last 200 days and 0.6 on its whole
+history) and that of its group, all stocks or all exchange-traded funds, over the last 1,000 days.
+An asset that moves a lot is rarely in the middle of the ranking and receives high probabilities
+at both ends; the method never computes a variance, but the counting registers how far each asset
+tends to stray.
+
+The repository reproduces the figures of the paper and does not output the competition
+submissions, so the rule was applied at the 12 submission dates. It correlates
+{{< var m6.vilar.corr_10_12 >}} with the last three submissions and {{< var m6.vilar.corr_1_9 >}}
+with the first nine, and scores {{< var m6.vilar.rps_rebuild >}} against the team's
+{{< var m6.vilar.rps_team >}}. The lower match early in the year is not an error of the rebuild:
+the author's own notebook, executed unchanged, gives the same probabilities as the rebuild at all
+12 dates (largest difference {{< var m6.vilar.own_code_gap >}}). The early submissions are best fitted by a weight of {{< var m6.vilar.weight_1_9 >}} on
+the asset's own history instead of {{< var m6.vilar.weight_10_12 >}}, so the rule was still being
+adjusted during the competition and the published code is its final form.
+
+The method yields quintile probabilities only. It has no variance forecast that could be tested
+against realised variance, so it appears in this chapter and not in Chapters 6 and 7.
+
+### SebastianR: a historical covariance matrix and fat tails
+
+SebastianR simulates [@sebastianr2023m6]. The published code has four steps: a stack of linear
+regressions on weekly data predicts each asset's mean return; the covariance matrix is the sample
+covariance of daily log returns over the last three years, recomputed on a bootstrap sample of the
+days for every simulated path; daily returns are drawn from a multivariate Student-$t$ distribution
+with {{< var m6.sebastianr.df >}} degrees of freedom and summed over the period; and the
+probability of a fifth is the share of simulated paths in which the asset's rank falls in it. The
+author states that this version was used for submissions 8 to 12 and that the basic assumption, a
+random walk with drift, was the same throughout.
+
+Steps two to four are rebuilt here; the mean is set to zero, because the regressions need weekly
+data for several hundred further tickers. For submissions 8 to 12 the rebuild correlates
+{{< var m6.sebastianr.corr_published >}} with what was submitted, and
+{{< var m6.sebastianr.corr_folded_published >}} once the direction is removed from both sides by
+averaging the lowest fifth with the highest and the second with the fourth. Over the year it
+scores {{< var m6.sebastianr.rps_rebuild >}}, the team's score.
+
+That a rebuild without the mean model matches is itself a finding. The submitted probabilities of
+the highest and the lowest fifth differ by only {{< var m6.sebastianr.tilt >}} on average, so the
+forecasts carry very little direction. In single periods the direction moved the score by up to
+{{< var m6.sebastianr.direction_period_max >}}, helping in some and hurting in others; with the direction removed, the team's own
+submissions score {{< var m6.sebastianr.rps_without_direction >}} over the year against
+{{< var m6.sebastianr.rps_team >}} with it. Third place in the forecasting track was earned by
+the spread of the forecasts, not by a view on where prices would go.
+
+### AdaGaussMC: an adaptive GARCH
+
+AdaGaussMC is the only one of the three with an explicit volatility model
+[@devilmarest2025adavol]. AdaVol is a GARCH model whose parameters are not estimated once but
+updated after every observation by a gradient step on the Gaussian likelihood
+[@werge2022adavol]; Chapter 4 gives the recursion. The team's competition code, published in
+2024, shows the full procedure. Each asset's daily log return is reduced by the mean return of
+the 50 stocks on that day. Subtracting the same number from every asset leaves the ranking
+unchanged, but it removes the common market movement: the average correlation between two stocks
+falls from {{< var m6.adagaussmc.stock_corr_raw >}} to
+{{< var m6.adagaussmc.stock_corr_demeaned >}}, which is what allows the next step to treat the
+assets as independent. AdaVol then gives each asset a volatility $\sigma$, the four-week return is
+taken to be normal with variance $20\sigma^2$, and the probabilities follow from the ranks of
+independent draws.
+
+The code also contains steps the paper does not describe. Before AdaVol is run, returns larger
+than four standard deviations are removed; the order of the GARCH model is chosen per asset among
+25 candidates by a normality test; and a constant in the gradient makes the estimates depend on
+whether returns are measured in decimals or in percent. With these steps the team's own notebook
+reproduces its published volatility file exactly, for every asset and day.
+
+From that file, the rebuild correlates {{< var m6.adagaussmc.corr_published >}} with the twelfth
+submission, the state in which the repository was left, and {{< var m6.adagaussmc.corr_all >}}
+with all twelve; {{< var m6.adagaussmc.months_above_095 >}} of the 12 periods are above 0.95. The
+earlier periods match less closely because the file was produced at the end of the competition, so
+that for an early submission its outlier threshold and model order already use later data.
+Submission {{< var m6.adagaussmc.corr_min_submission >}} is not reproduced (correlation
+{{< var m6.adagaussmc.corr_min >}}). Splitting the comparison by asset class locates the
+difference (@tbl-m6-adagaussmc-by-class). In that period the probabilities of the 50 stocks are
+still ordered by the volatilities in the file (rank correlation
+{{< var m6.adagaussmc.by_class.rank_stocks >}}), while those of the equity funds and the bond funds
+are not ({{< var m6.adagaussmc.by_class.rank_equity_funds >}} and
+{{< var m6.adagaussmc.by_class.rank_bond_funds >}}, against at least
+{{< var m6.adagaussmc.by_class.rank_equity_funds_other_min >}} and
+{{< var m6.adagaussmc.by_class.rank_bond_funds_other_min >}} in the other eleven periods). The
+submission also differs from the team's own tenth and twelfth. The funds were therefore given
+different volatilities in that one period; the repository does not say which. In every period the RPS of the rebuild is within
+{{< var m6.adagaussmc.rps_gap_max >}} of the team's.
+
+### The teams' own code
+
+For the two teams that published R code, the code itself was also run for the twelfth submission,
+the one both repositories are set up for (@tbl-m6-own-code). AdaGaussMC's script returns the
+submission up to the randomness of its simulation. SebastianR's code has to download its data
+again: only {{< var m6.sebastianr.own_code_assets >}} of the 100 assets and about three quarters of the
+additional tickers are still available, and past prices have since been re-adjusted. Its output still matches the submission
+closely, and almost exactly once the direction, which depends most on the changed data, is
+removed.
+
+{{< include tables/m6_own_code.md >}}
+
+### The three methods on the calibration curve
+
+With the methods identified, the organisers' test can be read team by team.
+@fig-m6-calibration-teams shows the slope of every team's own calibration curve. Among the
+{{< var m6.h7.winners.n >}} teams that beat the benchmark the median slope is
+{{< var m6.h7.winners.median_team_slope >}} and {{< var m6.h7.winners.teams_below_1 >}} teams are below one; among
+the teams that scored worse the median is {{< var m6.h7.losers.median_team_slope >}} and the highest slope
+is {{< var m6.h7.losers.max_team_slope >}}.
+
+![The slope of each team's calibration curve: realised frequency on stated probability, both measured from 0.2. One dot per team; the {{< var m6.h7.n_flat >}} teams that submitted 0.2 throughout have no slope. The three rebuilt methods are repeated in the top row with 90 percent intervals from resampling the 12 periods.](figures/fig_m6_calibration_teams){#fig-m6-calibration-teams}
+
+The three rebuilt methods are at the calibrated end of the teams that beat the benchmark. The
+slope is {{< var m6.vilar.slope >}} for Vilar (90 percent interval {{< var m6.vilar.slope_lo >}} to
+{{< var m6.vilar.slope_hi >}}), {{< var m6.sebastianr.slope >}} for SebastianR ({{< var m6.sebastianr.slope_lo >}} to
+{{< var m6.sebastianr.slope_hi >}}) and {{< var m6.adagaussmc.slope >}} for AdaGaussMC
+({{< var m6.adagaussmc.slope_lo >}} to {{< var m6.adagaussmc.slope_hi >}}). With 12 periods the intervals are
+wide, and SebastianR's reaches one only at its upper end, so its probabilities may have been
+slightly too extreme. In the sense in which the organisers tested it, these three methods show
+little or no overconfidence. What they stated about ranks came true about as often as they said.
 
 ## What the ranks cannot see
 
-<!-- The chapter's result. A common scale factor cannot change ranks, so the doubled variance is
-invisible in M6 and only testable on VOLARE. For AdaVol, the dependence assumption moves the RPS
-about forty times more than the choice between the two published versions. Figure: RPS of the
-rebuilt models under independent assets against a 250-day correlation matrix (to generate). -->
+Being calibrated in the organisers' test says nothing about the variance inside a forecast, and
+none of the three methods was rewarded for getting the level of volatility right.
 
-## The calibration curve redrawn
+The reason is a property of the ranks. The RPS and the calibration curve depend on a forecast only
+through the probabilities of the ranks, and the ranks of a set of returns do not change when every
+return is multiplied by the same positive number. A simulation in which every asset is twice as
+volatile as it should be produces the same ranking in every simulated path, hence the same
+probabilities, the same score and the same calibration curve. More generally, a common error in
+the level of the variance is invisible to both, as long as the direction of the forecasts is
+small, which it is for all three teams. A forecast of the competition itself shows the size of
+what remains: when every volatility in the AdaGaussMC forecast for the last period is multiplied
+by {{< var m6.h7.scale.factor >}}, so that every variance is {{< var m6.h7.scale.variance_factor >}} times as
+large, no probability changes by more than {{< var m6.h7.scale.max_change >}}, and the RPS of the period
+is {{< var m6.h7.scale.rps_as_is >}} before and {{< var m6.h7.scale.rps_scaled >}} after.
 
-<!-- Hypothesis 7's curve with the identified models marked on it. Needs the module. -->
+Each method illustrates this. Vilar's has no variance at all. SebastianR draws from a
+$t$ distribution with {{< var m6.sebastianr.df >}} degrees of freedom and uses the sample
+covariance matrix as its scale without correction. The variance of such a distribution is
+$\nu/(\nu-2)$ times its scale, so the simulated returns have
+{{< var m6.sebastianr.variance_factor >}} times the variance observed in the data. The forecast
+that took third place is, read as a statement about variance, wrong by a factor of two.
 
-## Benchmarks in the M6 setting
+For AdaGaussMC the level can be checked against the outcome (@tbl-m6-variance-level). The forecast
+variance of the four-week return, $20\sigma^2$ at the submission date, is compared with the sum of
+squared daily returns realised in the period. With the team's volatilities the realised variance
+was {{< var m6.adagaussmc.ratio_team >}} times the forecast, and the forecast was too low in
+{{< var m6.adagaussmc.too_low_team >}} percent of the cases: removing the largest returns before
+estimation makes the model expect calmer markets than it gets. The algorithm as published, run on
+the same input without that step, errs in the other direction, with a ratio of
+{{< var m6.adagaussmc.ratio_paper >}}. The two sets of volatilities differ by about a fifth in
+level and score the same RPS.
 
-<!-- GARCH, HAR, LightGBM and naive run through the same distribution-to-ranks step and scored
-with the organisers' RPS; the symmetric-probability shrinkage benchmark. Table against the
-leaderboard quantiles. Needs the module. -->
+{{< include tables/m6_variance_level.md >}}
+
+The part of Hypothesis 7 that concerns variance therefore remains open. The organisers' test shows
+that extreme rank probabilities were not borne out, mildly so among the teams that beat the
+benchmark and strongly among those that did not. It cannot show whether the forecasts had "smaller
+variance than observed in the data", because a rank probability does not contain the level of the
+variance. The three methods identified in this chapter bear this out. All three come through the
+organisers' test nearly calibrated, one with a variance twice as large as the data support, one
+with a variance below what was realised, and one with no variance at all.
+
+Chapters 6 and 7 take the statement as it was written to a setting in which it can be tested. On
+the 40 stocks of the VOLARE panel the realised variance is observed. For the two methods of this
+chapter that produce a variance, SebastianR's covariance model and AdaVol, and for the GARCH, HAR
+and machine-learning models of Chapter 4, the forecast variance can there be compared with the
+observed one directly, by horizon and by regime.

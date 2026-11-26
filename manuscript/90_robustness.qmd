@@ -14,3 +14,30 @@ Every table here is generated. Rows planned, in the order the main text points t
   raw and recalibrated coverage is how much of the overconfidence is removable (Milestone 3;
   notes/ffds_course_assessment.md item 8).
 -->
+
+## The calibration curve bin by bin
+
+@tbl-m6-calibration-curve holds the numbers behind @fig-m6-calibration. For the teams that beat
+the benchmark, the bins above 0.5 hold about six hundred probabilities out of more than two
+hundred thousand, which is why the upper part of that curve is erratic.
+
+{{< include tables/m6_calibration_curve.md >}}
+
+## The M6 rebuilds, period by period
+
+@tbl-m6-replication-monthly holds the numbers behind @fig-m6-replication: for each of the 12
+submissions, the correlation between the rebuilt and the submitted probabilities and the RPS of
+both.
+
+{{< include tables/m6_replication_monthly.md >}}
+
+@tbl-m6-adagaussmc-by-class splits the AdaGaussMC comparison by asset class, to locate the one
+submission that is not reproduced. The first four columns are the correlation of the rebuilt with
+the submitted probabilities within a class. The last three ask a question that does not depend on
+the rebuild's simulation: across the assets of a class, is the submitted probability of ending in
+the lowest or highest fifth ordered by the volatilities in the team's file? The three commodity
+funds are too few to rank. Because all 100 assets are ranked together, a class that is handled
+differently lowers the correlation of the other classes as well, but it leaves their ordering
+intact; that is the pattern of submission {{< var m6.adagaussmc.corr_min_submission >}}.
+
+{{< include tables/m6_adagaussmc_by_class.md >}}

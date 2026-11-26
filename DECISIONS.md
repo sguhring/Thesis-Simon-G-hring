@@ -129,7 +129,7 @@ Checks: `notebooks/adavol_vs_authors.py`, `notebooks/adavol_m6_check.py`.
 
 - With the notebook's three implementation choices switched on, the rebuild reproduces the authors'
   parameter paths on the S&P 500 (19,183 days, 1950-2026) to 4e-15.
-- The notebook departs from Table 1 of the paper in three places: the initialisation, which estimate
+- The (S&P 500 demo) notebook departs from Table 1 of the paper in three places: the initialisation, which estimate
   feeds the variance forecast (theta_{t-1} instead of theta_t), and the projection (off by one in the
   threshold, so it lands inside the constraint set). Only the initialisation matters: beta after ten
   years is 0.69 with the notebook's and 0.30 with Table 1's; at the end of the sample 0.82 and 0.79.
@@ -144,6 +144,133 @@ Checks: `notebooks/adavol_vs_authors.py`, `notebooks/adavol_m6_check.py`.
   that correlate 0.32 with the team's submissions. With a 250-day correlation matrix: 0.1561 and 0.76.
   The submissions were not produced with independent assets and cannot be reproduced exactly from the
   paper. For the RPS the dependence assumption matters about forty times more than the AdaVol version.
+  [Superseded 25 Nov 2026, next block: the submissions were independent Gaussians, on market-demeaned
+  returns. The 0.32 came from modelling raw returns; the correlation matrix partly stood in for the
+  demeaning.]
+
+**AdaVol's M6 code found and checked (25 Nov 2026).** gitlab.com/JdeVilmarest/m6-ijf (June 2024, no
+licence; cloned to `external/JdeVilmarest_m6-ijf`): `Scripts/main.R`, `utils.R`, `adavol.ipynb`, the data,
+and the 12 submissions (identical to the organisers' file for b1002bc9). Checks:
+`notebooks/adavol_m6_repo_check.py` (M6: input, recursion, volatility file, submissions, variance level)
+and `notebooks/adavol_m6_on_volare.py` (the VOLARE table below); both run the team's notebook from
+`external/`, nothing is copied.
+
+What was actually run:
+
+1. Input: each asset's daily log return minus the equal-weighted mean return of the 50 stocks that day.
+   Ranks are unchanged by a common shift, so this strips the common factor before the assets are
+   treated as independent. (`main.R` builds a class-demeaned `logret_norm2` but writes `logret_norm` to
+   `logret_norm2.csv`; a constant per asset, immaterial.)
+2. `adavol.ipynb`, per asset, in raw decimal units: drop returns with |r| >= 4 sd (whole-sample sd) and
+   zero returns; start theta at 0.1 per alpha, 0.9 per beta, scaled to sum 1 (on the boundary); choose
+   (p, q) in {1..5}^2 by the highest D'Agostino normality p-value of x_t / sigma_{t+1|t} (shifted a day:
+   the divisor already contains x_t^2); forecast with theta_t, as Table 1 (the demo used theta_{t-1}).
+   The gradient denominator is 2 sigma^4 + 1e-8; on decimal returns 1e-8 is as large as 2 sigma^4, so
+   the estimates depend on the units (on their input IVV ends at alpha 0.12, beta 0.82 in decimal units
+   and 0.21, 0.73 in percent; mean |log ratio| of the variance paths 0.08 to 0.30). For p >= 2 the
+   first p-1 forecasts index past the start and read the last returns of the sample. Only 7 of 100
+   assets get (1, 1); 72 get a different order if the returns are in percent.
+   Check: the notebook's recipe rebuilds `sigma_norm2_opt.csv` to 1e-13 on every asset and day. With the
+   eps neutralised (returns in percent) `thesis.models.adavol` reproduces the notebook's theta path to
+   1e-6 or better (AMZN 1e-9, SHY 1e-7, IVV 1e-6; x0 = first return, theta0 = (0.1, 0.9),
+   forecast_with = "updated", the notebook's projection).
+3. `main.R`: independent N(class mean of 4-week demeaned returns over 2015 to Dec 2020, 20 sigma^2);
+   VXX bootstrapped from its own 4-week returns; probabilities by Adam on the expected RPS (1,000 steps
+   of 100 draws), columns rescaled to mean 0.2. A correlation matrix enters only the portfolio weights.
+   Check: from their sigma file, submission 12 (the repo's state) is rebuilt with correlation 0.998
+   (mean |dp| 0.003); plain Monte Carlo rank frequencies give 0.993. All 12: 0.95, RPS 0.1570 to 0.1571
+   depending on the simulation, against 0.15692 (the file's order choice and cut-off use data to Jan 2023,
+   hence the earlier gaps).
+   Month by month (`notebooks/m6_methods_tutorial.ipynb`, 26 Nov): nine of twelve submissions above 0.95;
+   submission 11 is not reproduced (0.67). There the stocks' probabilities still follow the file's
+   volatilities (rank correlation 0.99), the funds' do not (0.37), and the submission differs from the
+   team's own 10th and 12th (0.58, 0.60): the funds were handled differently that month, cause unknown.
+   Ruled out (26 Nov): a shifted, alphabetical or reversed fund order; volatilities from another date;
+   raw or differently demeaned fund returns; odd data near the date; and the monthly re-run of the
+   recipe (on data up to 9 Dec 2022 it gives the file's volatilities, rank correlation 0.99). The
+   repository is a single commit of June 2024 and its script only produces submission 12.
+   Its RPS is within 0.0015 of the rebuild's.
+   By asset class (26 Nov, `by_class` in `evaluate/m6_replication.py`, table
+   `manuscript/tables/m6_adagaussmc_by_class.md`, appendix): in submission 11 the rebuild correlates
+   0.84 with the stocks, 0.48 with the 37 equity funds, 0.68 with the 9 bond funds and 0.98 with the 3
+   commodity funds. The rank correlation between the submitted probability of an extreme fifth and the
+   file's volatility is 0.99 for the stocks, 0.48 for the equity funds and 0.03 for the bond funds; in
+   the other eleven submissions it is never below 0.89, 0.89 and 0.82. So the difference is in the
+   equity and bond funds, and the stocks' lower correlation is a knock-on of ranking all 100 assets
+   together (their ordering is intact). Within the equity funds the US sector funds (XLK, XLF, XLY,
+   XLI, XLB, ...) were submitted with far more weight at the ends than their volatilities imply and
+   several European funds with less; IVV is unchanged. What was done instead is still unknown.
+
+Against the paper (arXiv 2303.01855 v2, 3 Jun 2024; sections 1 to 5.1 read). Consistent: Algorithm 1,
+independent Gaussians fixed at the submission date (sec. 4.1), VXX from the empirical distribution of its
+past returns, Adam on the expected RPS with mini-batches of 100 and step O(1/sqrt(k)) (sec. 4.2),
+correlations only for the investment decision. Not in the paper: the market demeaning (sec. 4.1 says
+AdaVol runs on class-demeaned returns), the 4-sd filter, dropping zero returns, the (p, q) search, the
+M6 starting values, the column rescale to 0.2. So the paper alone cannot reproduce the submissions; the
+repo can. All of it ran in real time, so the team's M6 scores carry no look-ahead. Look-ahead arises
+only when the recipe is replayed on past data, as on VOLARE below.
+
+In M6 the AdaVol version does not matter, the input does: on their demeaned input every variant scores
+RPS 0.1569 to 0.1571, within simulation noise of each other (Table 1 as in our module: 0.1569,
+correlation 0.90 with the submissions).
+
+On VOLARE it matters a great deal. 40 stocks, one day ahead from 2018-01-02, cut-off and order search on
+pre-2018 data only (decision 4):
+
+| AdaVol variant | QLIKE | QLIKE covid | realised / forecast | days forecast < realised |
+|---|---|---|---|---|
+| Table 1 (current row) | 0.459 | 1.11 | 1.18 | 28% |
+| M6 notebook, (1, 1), decimal returns | 0.435 | 0.65 | 1.14 | 29% |
+| same, returns in percent (eps inert) | 0.462 | 1.14 | 1.18 | 28% |
+| + drop \|r\| >= 4 sd | 0.604 | 2.89 | 1.70 | 43% |
+| + (p, q) search = the M6 recipe | 0.607 | 2.94 | 1.69 | 43% |
+| exactly the notebook (whole-sample cut-off and order; look-ahead) | 0.498 | 1.42 | 1.46 | 36% |
+
+The eps gain is an accident of units (it shrinks the gradient in calm periods, so the parameters learn
+from turbulent days) and points the same way as the smaller learning rate above. The 4-sd filter keeps
+crash days out of the recursion and makes the forecast under-estimate the variance, whichever cut-off is
+used. It cannot be seen in the M6 score, which is the thesis's argument in one example.
+
+The submitted volatilities were on the low side in M6 too. Periods 1 to 11 (the data end on 6 Jan 2023),
+99 assets, forecast 20 sigma^2 at the submission date against the realised sum of squared demeaned daily
+returns: their volatility file gives realised/forecast 1.10, forecast too low in 42% of asset-periods,
+QLIKE 0.267; Table 1 on the same input 0.90, 36%, 0.288. For periods 1 to 10 the file's order and
+cut-off use data to Jan 2023, so this is close to, not exactly, what the team had live. Ten percent too
+low in a year without a crash, and the RPS cannot register it.
+
+**Proposal for Nicolò (25 Nov 2026; status: proposed, awaiting his answer).** One AdaVol throughout: the
+published algorithm (Table 1), i.e. the current `adavol` row, in every VOLARE table, figure and test,
+and in the M6 chapter (there every variant scores the same). The team's variant appears once, in a side
+table generated by the pipeline into `manuscript/tables` (every manuscript number is generated): the
+one-day-ahead ladder on VOLARE (Table 1, + the gradient constant, + the 4-sd cut, + the (p, q) search),
+with the cut-off and the order re-estimated monthly on the expanding window like every other model's
+parameters (decision 10), cited in one paragraph: the cut is harmless for ranking and makes the
+volatility forecast too low. Why not a full second row: it would let a choice made for ranking stand for
+the method, and the side table carries the evidence without a 20-day forecast for general (p, q) or
+calibration scores. Subtracting the stocks' daily mean is not an AdaVol choice; it belongs to the common
+"distribution -> ranks" step of the M6 pipeline (Milestone 2, item 1).
+
+**The replication as a module and a chapter (26 Nov 2026).** `src/thesis/evaluate/m6_replication.py`
+(`make m6-replication`, about five minutes, tests in `tests/test_m6_replication.py`) rebuilds the three
+methods at the 12 dates and writes every table, the figure and every number quoted in chapter 5
+(`manuscript/tables/m6_*.md`, `fig_m6_replication`, `_variables.yml` section `m6`, quoted with the
+`var` shortcode). Settings in `config.yaml` under `m6.replication`. `notebooks/m6_methods_tutorial.ipynb`
+is the step-by-step version of the same checks. A rebuild is judged by the correlation of the 500
+probabilities per period with the submission (same forecast?) and by the RPS of both (same
+performance?); the correlation is the stricter test. The shading in the figure marks the periods the
+released code belongs to: SebastianR states submissions 8 to 12 in his README; AdaGaussMC's data files
+end at submission 12 (our reading, not a statement of the team); Vilar names none.
+
+The teams' own R code was also run for submission 12 (`notebooks/m6_original_code_month12.Rmd`, which
+calls `notebooks/r/run_adagaussmc_month12.R` and `run_sebastianr_month12.R`; results in
+`outputs/m6_original_code/`, read by the module into `m6_own_code.md`). AdaGaussMC's `main.R` gives the
+submission back at correlation 0.998 (it sets no seed). SebastianR's code runs after three adjustments
+that are not changes of method (his private path to the universe file; data.table 1.17, because 1.18
+changed `frollapply`; `qs` from a dated CRAN snapshot) and on prices downloaded today (97 of 100 M6
+assets, 565 of 732 and 335 of 431 extra tickers): correlation 0.98, 0.995 with the direction removed,
+0.82 for the direction alone. SebastianR's direction is small and worth nothing over the year: his
+submissions with the direction averaged out score 0.1566 against 0.1565, with single periods moved by
+up to 0.004 either way; this is why the rebuild without his mean model matches his score.
 
 **Vilar checked against the team's submissions (12 Oct 2026).** Check: `notebooks/vilar_m6_check.py`.
 The notebook redraws the paper's figures on its own date grid and does not output the submissions, so
@@ -151,7 +278,11 @@ its forecasting rule (cell 9) was applied at the 12 M6 submission dates. The "mi
 asset's own quintile frequencies, half its class's) correlates 0.975 with what team db21f28b submitted,
 0.995 for submissions 10-12, and scores 0.15705 against the team's 0.15729 (reproduced exactly from
 the submissions). Submissions 1-9 fit a slightly lower weight on the asset's own history (about 0.4),
-so the rule was still being adjusted early in the competition. The method yields quintile
+so the rule was still being adjusted early in the competition. Checked again on 26 Nov by
+executing the team's own notebook cells (MIT licence) from the clone, which is at the remote's HEAD:
+its 20-day grid falls exactly on the 12 submission dates, its "mixed" output differs from our rebuild
+by at most 2e-4 in any probability, and it gives the same correlations month by month (0.96 to 0.98
+for submissions 1-9, 0.995 to 0.996 for 10-12). The method yields quintile
 probabilities only, no variance, so it enters the M6 chapter and not the VOLARE tests.
 
 **SebastianR checked against the team's submissions (12 Oct 2026).** Check: `notebooks/sebrad_m6_check.py`.
@@ -173,7 +304,10 @@ volatility and an earnings dummy; no licence. miguel-data-sc/FinQBoost, 2nd plac
 quintile probabilities, no variance.
 
 Open: which AdaVol the thesis reports (Table 1 as published; learning rate tuned on pre-origin data as
-a robustness row). The common "distribution -> ranks" step must carry correlation.
+a robustness row; since 25 Nov the proposal above: Table 1 throughout, the team's variant in one side
+table). The common
+"distribution -> ranks" step must carry correlation, or, as AdaGaussMC did, work on returns with the
+common factor removed; `notebooks/adavol_m6_check.py` still uses class-demeaned raw returns.
 
 ## 7. Bloomberg (decided)
 
@@ -491,3 +625,117 @@ PDF for the PDF output and PNG for the docx. Tables are included from `manuscrip
 split per horizon with a caption and a `tbl-` label by `run_scores.py` before chapter 6 is written.
 Front matter (abstract in English and Portuguese, lists of figures and tables) follows the school
 template, still to be checked.
+
+## 15. SebastianR's variance model as a VOLARE row (decided provisionally, 23 Nov 2026)
+
+`src/thesis/models/sebrad.py`, registry name `sebrad`, config `models.sebrad`. Entry 6 found that the
+team's simulated variance is twice the sample variance and that this "is invisible in M6 and only
+testable on VOLARE". This entry runs that test.
+
+**The model, as in the team's code.** s2 is the sample variance of the stock's daily log returns over
+the last three calendar years (moves of 40 percent or more dropped). A daily return is s times a t(4)
+draw, not rescaled, so its variance is s2 * 4 / (4 - 2) = 2 s2. The h-day return is the sum of h
+independent draws, variance 2 h s2. Two rows from the same estimate: `sebrad` as published and
+`sebrad_scaled`, the same shape rescaled so its variance is s2. The gap between them is the doubling
+alone. Quantiles of the sum of h t(4) draws are simulated once per horizon (they are the same for
+every stock and day up to s).
+
+**Departures from the team's code.** The mean is zero (the mean model is not rebuilt; entry 6 shows
+the forecasts carry almost no direction). The covariance is not re-estimated on a bootstrap sample of
+days for every simulation; that adds parameter uncertainty to the quantiles and leaves the variance
+forecast unchanged. Only the stock's own variance is used; the correlations matter for ranks, not
+for one stock's variance.
+
+**Result** (`manuscript/tables/scores_volare.md`, 40 stocks, 2018 to 2026):
+
+| row | h | QLIKE rel. GARCH | log(realised / forecast) | cov90 | cov95 | cov99 |
+|---|---|---|---|---|---|---|
+| `sebrad` | 1 | 1.720 | -1.124 | 0.952 | 0.975 | 0.994 |
+| `sebrad_scaled` | 1 | 1.544 | -0.431 | 0.889 | 0.940 | 0.983 |
+| `sebrad` | 20 | 1.658 | -0.847 | 0.966 | 0.983 | 0.994 |
+| `sebrad_scaled` | 20 | 1.514 | -0.153 | 0.900 | 0.943 | 0.982 |
+
+- Both rows are the worst variance forecasts in the table at both horizons, behind the naive
+  22-day average. A three-year window does not move with the volatility state (Mincer-Zarnowitz
+  slope 0.75 to 0.77).
+- The published row is **under**confident, not overconfident: its 90 percent interval covers 95 to 97
+  percent of outcomes and its variance sits about a factor two above the realised one (the log
+  ratio falls by log 2 = 0.69 from the scaled to the published row, as it must).
+- The scaled row has close to nominal coverage on average while being a poor forecast day by day.
+  Coverage alone would call it calibrated; QLIKE and the Mincer-Zarnowitz slope do not. This is the
+  "coverage is gameable" point of the course notes with a number on it.
+
+**What it means for the argument.** A method that finished third of 163 in the M6 forecasting track
+contains the worst variance model in the comparison and errs on the side of too much variance. So
+(i) the M6 score did not reward getting the variance level right, which is the bridge of entry 14
+shown rather than argued; and (ii) the overconfidence M6 measured cannot have been a variance-level
+overconfidence for this team, which fits the Makridakis, Spiliotis and Michailidis reading that
+wide, shrunk distributions score well. Chapter 5 states it, chapter 7 shows the row.
+
+**Open.** The two rows are in the scores table but not yet in the figures or the Diebold-Mariano
+table (`MODEL_ORDER` and `LABEL` in `evaluate/figures.py`). Whether they belong in the main table or
+in a separate "M6 methods on VOLARE" table with AdaVol is a question for Nicolò; it also answers
+part of the open point "a fourth M6 method or that time on VOLARE".
+
+## 16. Narrative: M6's Hypothesis 7 is about variance, its test is about ranks (proposed, 26 Nov 2026)
+
+**Status: proposed, to confirm with Nicolò.** It changes the motivation given in entry 1 and the role
+of chapter 5 in entry 14. Chapter 5 is drafted to it; chapters 1, 2 and 8 are not yet changed.
+Discussion notebook: `notebooks/m6_hypothesis7_for_supervisor.ipynb`.
+
+**What the organisers wrote** (Makridakis et al. 2025; text copy `literature/m6.txt`, script
+`literature/m6_official/ijf_Hypothesis7.R`). Hypothesis 7: "Teams will be measurably overconfident in
+the accuracy of their forecasts, on average. Namely, forecasts will be less dispersed and have smaller
+variance than observed in the data." The test (their Figure 12) is a calibration curve of the submitted
+quintile probabilities in bins of 0.05, all fifths, assets and periods pooled, for "the 38 teams with
+RPS less than 0.16". Above 0.3 the realised frequency is below the stated probability, very low
+probabilities come true more often than stated, and the hypothesis is accepted.
+
+**What the reproduction shows** (`evaluate/m6_replication.py`, section 5 of `main`; tables
+`m6_calibration.md`, `m6_calibration_curve.md`; figures `fig_m6_calibration`, `fig_m6_calibration_teams`).
+163 active teams with all 12 submissions; 38 below 0.16, 100 above, 25 with 0.2 throughout. Each curve
+is summarised by the least-squares slope of realised frequency on stated probability, both measured
+from 0.2 (1 calibrated, below 1 too extreme, 0 no information); intervals from resampling the 12
+periods. The slope is our summary, the organisers report only the curve.
+
+- The 38 tested teams: pooled slope 0.77 (0.67 to 0.89). Between 0.10 and 0.30, where 90 percent of
+  their probabilities other than 0.2 lie, the curve is on the diagonal; 1.9 percent are above 0.35
+  and 0.3 percent above 0.5, and those bend the curve.
+- The 100 teams left out: slope 0.06 (0.05 to 0.07); a stated probability of about 1 came true in 21
+  percent of the cases. The overconfidence M6 documented is mild where it was tested and severe
+  where it was not.
+- Team by team, the 38: median slope 0.91, 27 below 1. The three rebuilt methods: Vilar 0.98 (0.86 to
+  1.09), SebastianR 0.91 (0.82 to 1.00), AdaGaussMC 1.00 (0.86 to 1.14). Close to calibrated in the
+  organisers' sense.
+- Every volatility of the AdaGaussMC forecast for period 12 doubled: no probability moves by more
+  than 0.023 and the RPS of the period is 0.1577 both times (class means left as they are; with no
+  direction the forecasts are identical, which is a unit test).
+
+**The narrative.** (1) M6 stated a hypothesis about variance. (2) It tested rank probabilities, for
+the winners only. (3) A rank probability does not contain the level of the variance (entry 14's
+scale-invariance point), so the variance part is untested and could not have been tested with M6
+data. (4) Three identified top methods pass the organisers' test with variances that are twice too
+large (SebastianR, entry 15), below the realised one (the AdaGaussMC team's variant, entry 6) or
+absent (Vilar). (5) The thesis tests the hypothesis as stated on VOLARE, where the variance is
+observed: for which models, horizons and regimes is the forecast variance smaller than the realised
+one. In one sentence: M6 stated a hypothesis about variance and tested one about ranks; this thesis
+tests the one about variance.
+
+**What it changes.** Entry 1 item 1 ("the models behind the submissions could not be identified") is
+no longer the gap; the three rebuilt methods were not overconfident in M6's sense, so "we identified
+the overconfident models" cannot be written. Entry 1 item 3 and the last sections of entry 14's
+chapter 5 (every model of the thesis run through the distribution-to-ranks step and placed on the
+leaderboard) become an extension, not a pillar; Milestone 2 item 1 is no longer what the argument
+rests on. Chapter 7 is unchanged in content and becomes the test of the hypothesis as stated. To do
+if confirmed: rewrite the motivation in chapter 1, add what a calibration curve of rank probabilities
+can show to chapter 2, restate the conclusion in chapter 8.
+
+**Care in the wording.** The organisers' finding stands for what it measured. The claim is that the
+test leaves the variance statement open, not that the test is wrong. One year of data: single-team
+slopes are imprecise, the group results are not.
+
+**Considered and set aside for now.** Splitting each team's distance from 0.2 into direction and
+spread (the `fold` and `symmetric` functions), and a cross-sectional Mincer-Zarnowitz slope across
+the 40 stocks per origin on VOLARE (do forecasts exaggerate the differences between stocks, the form
+of overconfidence a rank probability can register). Both would connect the two settings more tightly;
+neither is needed for the narrative above.

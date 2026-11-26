@@ -27,10 +27,15 @@ figures: manuscript/figures/fig_ladder.pdf
 manuscript/figures/fig_ladder.pdf: data/processed/scores.parquet src/thesis/evaluate/figures.py src/thesis/evaluate/style.py
 	$(PY) -m thesis.evaluate.figures
 
+# Chapter 5: needs the teams' repositories in external/ (decision 6) and the organisers' M6 files
+m6-replication: manuscript/tables/m6_replication.md
+manuscript/tables/m6_replication.md: config.yaml src/thesis/evaluate/m6_replication.py src/thesis/evaluate/scores.py src/thesis/models/adavol.py
+	$(PY) -m thesis.evaluate.m6_replication
+
 test:
 	$(PY) -m pytest -q
 
 manuscript:
 	cd manuscript && quarto render
 
-.PHONY: all m6-data panel features forecasts scores figures test manuscript
+.PHONY: all m6-data m6-replication panel features forecasts scores figures test manuscript

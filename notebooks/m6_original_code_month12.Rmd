@@ -1,0 +1,161 @@
+---
+title: "The teams' own code, run for the 12th M6 submission"
+output:
+  html_document:
+    toc: true
+    df_print: kable
+---
+
+```{r setup, include=FALSE}
+root <- normalizePath(file.path(dirname(knitr::current_input(dir = TRUE)), ".."), winslash = "/")
+knitr::opts_knit$set(root.dir = root)
+knitr::opts_chunk$set(echo = TRUE, comment = "")
+```
+
+## What this file does
+
+`m6_methods_tutorial.ipynb` rebuilds the three M6 methods in Python and compares each rebuild with what
+the team submitted. This file is the stricter check for the two teams that published **R code**: it
+runs their **own code**, unchanged, and compares its output with the submission the organisers recorded.
+
+Both repositories are in the state of the **12th submission** (period 9 January to 3 February 2023),
+so that is the month checked here:
+
+| Team | Their code | Why month 12 |
+|---|---|---|
+| AdaGaussMC (AdaVol) | `external/JdeVilmarest_m6-ijf/Scripts/main.R` | the data in the repository end on 6 Jan 2023 |
+| SebastianR | `external/sebrad_M6/generate_rank_probabilities.r` | the start date in the script is 9 Jan 2023 |
+
+Vilar's code is a Python notebook; it is run in the same way, for all 12 months, in `DECISIONS.md`
+entry 6 (26 Nov).
+
+**How to run.** Open this file in RStudio and press *Knit*, or run the chunks one by one. Each team's
+code takes about 9 minutes. The results are saved in `outputs/m6_original_code/`; set `rerun <- TRUE`
+below to run the code again instead of reading the saved results.
+
+```{r paths}
+rerun   <- FALSE
+out_dir <- "outputs/m6_original_code"
+dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+rscript <- file.path(R.home("bin"), "Rscript")
+ada_out    <- file.path(out_dir, "adagaussmc_month12_from_their_code.csv")
+sebrad_out <- file.path(out_dir, "sebastianr_month12_from_his_code.csv")
+ranks <- paste0("Rank", 1:5)
+
+# what the organisers recorded for every team
+submitted <- read.csv("data/raw/m6/ijf_submissions.csv")
+submitted <- submitted[submitted$Evaluation == "12th Submission", ]
+
+compare <- function(code, sub) {
+  m <- merge(code, sub, by.x = "ID", by.y = "Symbol", suffixes = c(".code", ".sub"))
+  a <- as.matrix(m[, paste0(ranks, ".code")]); b <- as.matrix(m[, paste0(ranks, ".sub")])
+  fold <- function(p) cbind((p[, 1] + p[, 5]) / 2, (p[, 2] + p[, 4]) / 2, p[, 3])
+  list(a = a, b = b, table = data.frame(
+    measure = c("assets compared", "correlation of all probabilities", "average gap in a probability",
+                "largest gap in a probability", "correlation with the direction removed",
+                "correlation of the direction alone (highest minus lowest fifth)"),
+    value = round(c(nrow(m), cor(c(a), c(b)), mean(abs(a - b)), max(abs(a - b)),
+                    cor(c(fold(a)), c(fold(b))), cor(a[, 5] - a[, 1], b[, 5] - b[, 1])), 4)))
+}
+scatter <- function(r, title) {
+  plot(c(r$b), c(r$a), pch = 16, cex = 0.5, col = "#2a78d680", xlim = c(0, 0.6), ylim = c(0, 0.6),
+       xlab = "submitted by the team", ylab = "from the team's own code, run today", main = title)
+  abline(0, 1, col = "#eb6834")
+}
+```
+
+## 1. AdaGaussMC (AdaVol)
+
+`notebooks/r/run_adagaussmc_month12.R` reads the team's `main.R` and executes the parts that lead to
+the probability forecasts: prices to returns, the market average subtracted, the volatility file, and
+their optimiser for the probabilities. The portfolio part of the script is not needed and is skipped.
+One thing is added: a random seed, because the method draws random futures and their script fixes none.
+Without a fixed seed two runs of their own code differ slightly from each other.
+
+```{r adagaussmc-run}
+if (rerun || !file.exists(ada_out)) {
+  log <- system2(rscript, c("notebooks/r/run_adagaussmc_month12.R", shQuote(ada_out)), stdout = TRUE, stderr = TRUE)
+  cat(tail(log, 3), sep = "\n")
+}
+ada <- read.csv(ada_out)
+ada$ID[ada$ID == "FB"] <- "META"          # the team's files still use Facebook's old ticker
+r_ada <- compare(ada, submitted[submitted$Team == "b1002bc9", ])
+r_ada$table
+```
+
+```{r adagaussmc-plot, fig.width=4.5, fig.height=4.5}
+scatter(r_ada, "AdaGaussMC, 12th submission")
+```
+
+The code gives back the submission up to the randomness of the method. The direction rows of the table
+mean little for this team: its forecasts have almost no direction in them.
+
+## 2. SebastianR
+
+`notebooks/r/run_sebastianr_month12.R` runs his download script and then his forecasting script, both
+unchanged. Three things are different from his run in January 2023, and none of them is a change to
+his method:
+
+1. His code reads the list of M6 assets from a private folder on his computer. It is pointed at our
+   copy of that list.
+2. His code was written for the R package `data.table` as it was in 2023. Version 1.18 changed a
+   function it uses, so version 1.17 is installed into a separate folder (`external/_rlib`) and used
+   for this run only. The package `qs`, which reads his data files, has been removed from the main
+   package server and is installed from the same dated copy of it.
+3. The prices are downloaded from Yahoo **today**. Three M6 assets (DRE, RE, WRK) and about a quarter
+   of his several hundred extra tickers no longer exist there, and past prices have been re-adjusted
+   for later dividends and splits. In the competition he also used a paid source for the weekly data.
+
+Point 3 mostly affects his first step, the regressions that predict the *direction* of each asset.
+The *spread* part (covariance of daily returns, simulation, rank counting) depends on it much less.
+
+```{r sebastianr-run}
+old_lib  <- file.path(root, "external", "_rlib")
+snapshot <- "https://packagemanager.posit.co/cran/2025-06-02"
+if (!dir.exists(file.path(old_lib, "data.table"))) {
+  dir.create(old_lib, recursive = TRUE, showWarnings = FALSE)
+  install.packages("data.table", lib = old_lib, repos = snapshot, type = "binary", quiet = TRUE)
+}
+for (p in c("matrixcalc", "ISOweek", "mvtnorm", "quantmod"))
+  if (!requireNamespace(p, quietly = TRUE)) install.packages(p, repos = "https://cloud.r-project.org", quiet = TRUE)
+if (!requireNamespace("qs", quietly = TRUE))
+  install.packages(c("RcppParallel", "stringfish", "RApiSerialize", "qs"), repos = snapshot, type = "binary", quiet = TRUE)
+
+if (rerun || !file.exists(sebrad_out)) {
+  Sys.setenv(R_LIBS = old_lib)            # the child R process puts this folder first on its library path
+  log <- system2(rscript, c("notebooks/r/run_sebastianr_month12.R", shQuote(sebrad_out)), stdout = TRUE, stderr = TRUE)
+  Sys.unsetenv("R_LIBS")
+  cat(grep("data.table version|period in the published", log, value = TRUE), sep = "\n")
+  if (!file.exists(sebrad_out)) stop("his code did not finish:\n", paste(tail(log, 15), collapse = "\n"))
+}
+sebrad <- read.csv(sebrad_out)
+r_sebrad <- compare(sebrad, submitted[submitted$Team == "7cb34dbb", ])
+r_sebrad$table
+cat("M6 assets missing from the output of his code:",
+    setdiff(submitted$Symbol[submitted$Team == "7cb34dbb"], sebrad$ID), "\n")
+```
+
+```{r sebastianr-plot, fig.width=4.5, fig.height=4.5}
+scatter(r_sebrad, "SebastianR, 12th submission")
+```
+
+With the direction taken out of both sides the match is nearly exact: the spread part of his method is
+reproduced by his own code even on today's data. The direction part matches only roughly, which is
+what the changed data would lead one to expect. The Python rebuild in `m6_methods_tutorial.ipynb`, which
+leaves the direction model out altogether and uses prices saved in 2023, reaches 0.99 for the same
+submission.
+
+## 3. Summary
+
+```{r summary}
+data.frame(team = c("AdaGaussMC", "SebastianR"),
+           `correlation, own code vs submission` = c(r_ada$table$value[2], r_sebrad$table$value[2]),
+           `with the direction removed` = c(r_ada$table$value[5], r_sebrad$table$value[5]),
+           `average gap` = c(r_ada$table$value[3], r_sebrad$table$value[3]),
+           `assets` = c(r_ada$table$value[1], r_sebrad$table$value[1]), check.names = FALSE)
+```
+
+Both teams' published code produces what they submitted for the 12th period, within the limits named
+above (random draws for AdaGaussMC; today's data for SebastianR). Together with the month-by-month
+comparison of the Python rebuilds, this is the evidence that the methods described in the thesis are
+the methods the teams used.

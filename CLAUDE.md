@@ -89,6 +89,31 @@ forecasts, written to `manuscript/figures` as PDF and PNG by `make figures`, plu
 Diebold-Mariano with Newey-West on the cross-sectional mean loss per origin
 (`manuscript/tables/dm_volare.md`). Every number in the manuscript is generated, none typed by hand.
 
+SebastianR's variance model is a VOLARE row since 23 Nov (`models/sebrad.py`, entry 15; `sebrad` as
+published and `sebrad_scaled`): the worst variance forecast in the table at both horizons and
+underconfident, with a variance about twice the realised one. The forecast table now holds fourteen
+rows. The two rows are in the scores table but not yet in the figures or the DM table.
+
+M6 replication since 26 Nov (entry 6): AdaGaussMC's M6 code was found (gitlab.com/JdeVilmarest/m6-ijf)
+and the three methods are rebuilt in `evaluate/m6_replication.py` (`make m6-replication`), which writes
+the tables, the figure and the text numbers of chapter 5; the first three sections of
+`manuscript/05_m6_replication.qmd` are drafted. Numbers in the text come from
+`manuscript/_variables.yml` through the `var` shortcode; a module replaces its own section with
+`update_variables`. `notebooks/m6_methods_tutorial.ipynb` walks through the same checks,
+`notebooks/m6_original_code_month12.Rmd` runs the teams' own R code for submission 12. Proposal to
+Nicolò, unanswered: the published AdaVol everywhere, the team's M6 variant (4-sd cut, order search) in
+one side table.
+
+Narrative proposed 26 Nov (entry 16, to confirm with Nicolò): M6's Hypothesis 7 is worded about variance
+("smaller variance than observed") but was tested with a calibration curve of rank probabilities for
+the 38 teams that beat the benchmark; a rank probability does not contain the variance level, so the
+thesis tests the hypothesis as stated on VOLARE. `m6_replication.py` reproduces that test (their Figure
+12), extends it to the 100 teams left out and to single teams (`m6_calibration*.md`,
+`fig_m6_calibration*`), and chapter 5 is fully drafted to this arc. The three rebuilt methods are close
+to calibrated in the organisers' sense. Chapters 1, 2 and 8 still follow the old motivation.
+`notebooks/m6_hypothesis7_for_supervisor.ipynb` is the five-figure version for the meeting. Under this
+arc item 1 below is an extension, no longer what the argument rests on.
+
 Milestone 2 (due 9 Nov, overdue): forecast table and scores for all models in both settings, results
 chapter draft. Still missing, in order:
 
