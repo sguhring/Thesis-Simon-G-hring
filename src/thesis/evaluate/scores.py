@@ -3,6 +3,7 @@ per-observation losses (so Diebold-Mariano and regime splits can be computed dow
 
 Accuracy:     qlike, mse                      (variance forecast vs realised variance)
 Comparison:   diebold_mariano, newey_west_var (equal predictive accuracy, HAC for overlapping rows)
+              mean_test                       (is the mean of a series equal to a stated value)
 Calibration:  coverage, interval_score, msis  (quantile forecasts vs realised return)
               pinball                         (single quantile)
               mincer_zarnowitz                (slope < 1 means under-estimation)
@@ -80,6 +81,24 @@ def diebold_mariano(loss_a: np.ndarray, loss_b: np.ndarray, maxlags: int) -> dic
     stat = float(d.mean() / se) if se > 0 else np.nan
     p = float(2.0 * stats.norm.sf(abs(stat))) if np.isfinite(stat) else np.nan
     return {"mean_diff": float(d.mean()), "stat": stat, "p": p, "n": n, "maxlags": int(maxlags)}
+
+
+def mean_test(x: np.ndarray, maxlags: int, null: float = 0.0) -> dict:
+    """Test that the mean of a series equals `null`, with a Newey-West standard error.
+
+    The one-sample version of the Diebold-Mariano construction. Decision 17 uses it for the variance
+    ratio (realised over forecast variance, null 1) and for coverage (hit rate, null the nominal
+    level), each time on the cross-sectional mean per origin. `lo` and `hi` are the 95 percent
+    interval of the mean."""
+    x = np.asarray(x, dtype=float)
+    x = x[np.isfinite(x)]
+    n = len(x)
+    se = float(np.sqrt(newey_west_var(x, maxlags) / n))
+    m = float(x.mean())
+    stat = (m - null) / se if se > 0 else np.nan
+    p = float(2.0 * stats.norm.sf(abs(stat))) if np.isfinite(stat) else np.nan
+    return {"mean": m, "se": se, "stat": float(stat), "p": p, "lo": m - 1.96 * se, "hi": m + 1.96 * se,
+            "n": n, "maxlags": int(maxlags)}
 
 
 # ---------- calibration of the return distribution ----------

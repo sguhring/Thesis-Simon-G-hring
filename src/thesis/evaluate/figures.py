@@ -28,7 +28,8 @@ from thesis.evaluate.style import (AXIS, BLUE, FIG_W, GRID, INK, INK_2, MUTED, R
 from thesis.paths import FEATURES, FIGURES, FORECASTS, REALISED, SCORES, TABLES, load_config
 
 MODEL_ORDER = ["naive", "garch", "gjr", "adavol", "har", "har_median", "har_pooled",
-               "har_pooled_median", "lgbm", "lgbm_median", "lgbm_ratio", "lgbm_ratio_median"]
+               "har_pooled_median", "lgbm", "lgbm_median", "lgbm_ratio", "lgbm_ratio_median",
+               "sebrad", "sebrad_scaled"]
 MAIN = ["naive", "garch", "gjr", "adavol", "har", "har_pooled", "lgbm", "lgbm_ratio"]
 LADDER = ["har", "har_pooled", "lgbm", "lgbm_ratio"]
 CALIBRATION = ["garch", "har_pooled", "lgbm"]          # three series: the all-pairs colour cap
@@ -37,7 +38,8 @@ LABEL = {"naive": "naive", "garch": "GARCH(1,1)", "gjr": "GJR(1,1,1)", "adavol":
          "har": "HAR", "har_median": "HAR, median", "har_pooled": "HAR pooled",
          "har_pooled_median": "HAR pooled, median", "lgbm": "LightGBM",
          "lgbm_median": "LightGBM, median", "lgbm_ratio": "LightGBM ratio",
-         "lgbm_ratio_median": "LightGBM ratio, median"}
+         "lgbm_ratio_median": "LightGBM ratio, median", "sebrad": "SebastianR",
+         "sebrad_scaled": "SebastianR, rescaled"}
 HAC_LAGS = 20                                          # decision 10: overlapping 20-day forecasts
 
 
@@ -205,7 +207,7 @@ def fig_coverage(table: pd.DataFrame, cfg: dict) -> list:
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, title="central interval", loc="outside lower center", ncols=3,
                title_fontsize=7, handletextpad=0.2, columnspacing=1.4)
-    fig.suptitle("The retransformation moves coverage more than the choice of model does",
+    fig.suptitle("Most intervals are slightly too narrow; SebastianR's, with twice the variance, are too wide",
                  x=0.0, ha="left", fontsize=9, color=INK)
     return save(fig, "fig_coverage", FIGURES)
 

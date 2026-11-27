@@ -15,6 +15,31 @@ Every table here is generated. Rows planned, in the order the main text points t
   notes/ffds_course_assessment.md item 8).
 -->
 
+## Accuracy of the rows that forecast the median
+
+@tbl-scores-median completes @tbl-scores. The four rows are the log-scale models without the
+variance correction. Each is less accurate than its corrected twin at both horizons.
+
+{{< include tables/scores_volare_median.md >}}
+
+## The variance ratio read three other ways
+
+@tbl-variance-ratio-robust checks that the result of @tbl-variance-ratio does not depend on how
+the ratio is formed. The ratio of averages weights each day by its level, so turbulent days count
+more; the median ratio describes the typical forecast; and the squared return replaces the
+realised variance with a quantity that needs no intraday data. The squared return agrees with the
+main table for every row. The ratio of averages agrees for the models that use realised variance;
+it is close to one for the naive forecast and GARCH, and it is below one for the ratio variant of LightGBM
+at twenty days, pulled there by its forecasts of April 2020 (Chapter 7). The median
+ratio is below one for nearly every row, which is the point made there: the typical forecast is
+not too low.
+
+{{< include tables/variance_ratio_robust.md >}}
+
+@tbl-variance-ratio-regime holds the numbers behind @fig-variance-ratio-regime.
+
+{{< include tables/variance_ratio_regime.md >}}
+
 ## The calibration curve bin by bin
 
 @tbl-m6-calibration-curve holds the numbers behind @fig-m6-calibration. For the teams that beat

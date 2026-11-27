@@ -18,6 +18,8 @@ the benchmark; |t| above 1.96 is the 5 percent level. Decision 13.
 | LightGBM, median | -3.59 | +2.47 |
 | LightGBM ratio | -9.23 | -3.70 |
 | LightGBM ratio, median | -2.64 | +2.92 |
+| SebastianR | +5.60 | +6.61 |
+| SebastianR, rescaled | +1.72 | +2.14 |
 
 **Horizon 20** (2,157 origins)
 
@@ -35,3 +37,5 @@ the benchmark; |t| above 1.96 is the 5 percent level. Decision 13.
 | LightGBM, median | +1.45 | +2.50 |
 | LightGBM ratio | +1.30 | +2.64 |
 | LightGBM ratio, median | +1.77 | +2.75 |
+| SebastianR | +5.07 | +5.28 |
+| SebastianR, rescaled | +1.57 | +1.87 |

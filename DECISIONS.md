@@ -672,8 +672,12 @@ shown rather than argued; and (ii) the overconfidence M6 measured cannot have be
 overconfidence for this team, which fits the Makridakis, Spiliotis and Michailidis reading that
 wide, shrunk distributions score well. Chapter 5 states it, chapter 7 shows the row.
 
-**Open.** The two rows are in the scores table but not yet in the figures or the Diebold-Mariano
-table (`MODEL_ORDER` and `LABEL` in `evaluate/figures.py`). Whether they belong in the main table or
+**Figures (27 Nov).** Both rows are now in the coverage figure, the Mincer-Zarnowitz figure and the
+Diebold-Mariano table (`MODEL_ORDER` and `LABEL` in `evaluate/figures.py`). They are left out of the
+regime heatmap, which keeps the eight primary rows: a row at 1.5 to 1.7 times GARCH in every cell
+would stretch the colour scale and flatten the others.
+
+**Open.** Whether they belong in the main table or
 in a separate "M6 methods on VOLARE" table with AdaVol is a question for Nicolò; it also answers
 part of the open point "a fourth M6 method or that time on VOLARE".
 
@@ -739,3 +743,65 @@ spread (the `fold` and `symmetric` functions), and a cross-sectional Mincer-Zarn
 the 40 stocks per origin on VOLARE (do forecasts exaggerate the differences between stocks, the form
 of overconfidence a rank probability can register). Both would connect the two settings more tightly;
 neither is needed for the narrative above.
+
+## 17. The test of the hypothesis as stated: the variance ratio (proposed, 27 Nov 2026)
+
+**Status: proposed with entry 16, to confirm with Nicolò.** Chapters 6 and 7 are drafted to it.
+Code: `evaluate/volare_results.py` (`make volare-results`), `mean_test` in `evaluate/scores.py`,
+tests in `tests/test_volare_results.py`, config `evaluation.variance_ratio`.
+
+**The measure.** Entry 16 leaves one statement to test on VOLARE: "forecasts will have smaller
+variance than observed in the data". The direct measure is the variance ratio, realised h-day
+variance over forecast h-day variance, per stock and origin. If the forecast is the conditional mean
+of the realised variance the ratio has mean one; above one the forecast variance was too small
+(overconfident in the organisers' wording), below one too large. Mean ratio one is also the
+first-order condition of QLIKE, so the test asks about the property the accuracy loss rewards.
+
+**The test.** The ratio is averaged across the 40 stocks at each origin and the mean of that series
+is tested against one with Newey-West standard errors, 20 lags: the construction of the
+Diebold-Mariano test of entry 13 applied to one series (`mean_test`). The same test is applied to
+the coverage of the return intervals (hit rate per origin against the nominal level). Two-sided at 5
+percent.
+
+**Why this and not what was already in the table.** `log_ratio`, the mean log of realised over
+forecast, is negative for nearly every row because the mean of a log is below the log of the mean; it
+answers a question about the median. Coverage answers the question on the return scale but mixes the
+variance with the shape of the distribution. The Mincer-Zarnowitz slope is about whether the forecast
+moves enough, not about its level. All three stay in chapter 7 next to the ratio.
+
+**Readings reported next to it** (appendix table `variance_ratio_robust.md`): the ratio of the average
+realised to the average forecast variance per stock (weights turbulent days more), the median ratio
+(the typical forecast), and the squared realised return in place of the realised variance (no
+intraday data needed). And the test repeated without every origin whose forecast window touches the
+covid regime (`outside_window`), to ask how much of a result is one episode.
+
+**What it shows** (27 Nov; `manuscript/tables/variance_ratio.md`, `overconfidence_summary.md`).
+
+- One day: the ratio is 1.11 (GARCH) to 1.20 (HAR, naive) for the eight mean-forecast rows of the
+  thesis, all significant (t 2.9 to 7.5), above one for 36 to 40 of the 40 stocks, in every calendar
+  regime, and unchanged without covid. LightGBM, the most accurate row, is at 1.16.
+- Twenty days: 1.16 to 1.39, but only the naive forecast and GJR are significant. In the covid regime
+  the ratio is 3.1 to 5.2; without the covid origins GARCH, HAR, pooled HAR and both LightGBM rows are
+  at 1.03 to 1.06 and not different from one.
+- The median ratio at one day is 0.68 to 0.77: the typical forecast is above the outcome and the
+  shortfall sits in rare large outcomes. The `_median` rows have a median ratio of 0.93 to 0.95 and a
+  mean ratio of 1.41 to 1.48, the largest overconfidence in the table.
+- SebastianR as published: 0.62 and 0.65, below one for every stock (entry 15's factor of two against
+  outcomes). Rescaled: 1.23, not different from one, 1.01 without covid.
+- Mechanisms shown on the forecasts: the LightGBM level model stops at a ceiling at twenty days
+  (highest covid forecast 96 percent annualised volatility, 99th percentile 95, GARCH 231); the ratio
+  target removes the ceiling and overshoots afterwards (533 percent for BA on 7 Apr 2020 against 88
+  realised; April 2020 ratio 0.11; the largest 0.1 percent of its forecasts carry 52 percent of its
+  MSE). This answers the open point of entry 13 about `lgbm_ratio`: it did extrapolate, and its covid
+  loss is the overshoot on the way down, not a failure to rise.
+
+**Care in the wording.** The mean ratio is sensitive to rare days by design, because a variance is.
+The claim at one day is "the forecast variance was too small on average", not "the forecasts were
+usually too low"; the median says the opposite and both are reported. At twenty days the claim is
+about one episode.
+
+**Open.** MSIS and PIT are still not in the scores run. The correction used for the log-scale models
+assumes normal residuals; whether a smearing correction closes the remaining gap is a natural
+robustness row. The conformal recalibration of Milestone 3 would say how much of the interval
+shortfall is removable.
+

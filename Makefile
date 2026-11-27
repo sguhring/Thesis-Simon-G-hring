@@ -2,7 +2,7 @@
 PY = python
 export PYTHONPATH := src
 
-all: panel features forecasts scores figures
+all: panel features forecasts scores figures volare-results
 
 m6-data:
 	$(PY) -m thesis.data.download_m6
@@ -27,6 +27,11 @@ figures: manuscript/figures/fig_ladder.pdf
 manuscript/figures/fig_ladder.pdf: data/processed/scores.parquet src/thesis/evaluate/figures.py src/thesis/evaluate/style.py
 	$(PY) -m thesis.evaluate.figures
 
+# Chapters 6 and 7: captioned tables, the variance-ratio test (decision 17) and the text numbers
+volare-results: manuscript/tables/variance_ratio.md
+manuscript/tables/variance_ratio.md: data/processed/scores.parquet config.yaml src/thesis/evaluate/volare_results.py src/thesis/evaluate/figures.py src/thesis/evaluate/scores.py
+	$(PY) -m thesis.evaluate.volare_results
+
 # Chapter 5: needs the teams' repositories in external/ (decision 6) and the organisers' M6 files
 m6-replication: manuscript/tables/m6_replication.md
 manuscript/tables/m6_replication.md: config.yaml src/thesis/evaluate/m6_replication.py src/thesis/evaluate/scores.py src/thesis/models/adavol.py
@@ -38,4 +43,4 @@ test:
 manuscript:
 	cd manuscript && quarto render
 
-.PHONY: all m6-data m6-replication panel features forecasts scores figures test manuscript
+.PHONY: all m6-data m6-replication volare-results panel features forecasts scores figures test manuscript

@@ -92,7 +92,8 @@ Diebold-Mariano with Newey-West on the cross-sectional mean loss per origin
 SebastianR's variance model is a VOLARE row since 23 Nov (`models/sebrad.py`, entry 15; `sebrad` as
 published and `sebrad_scaled`): the worst variance forecast in the table at both horizons and
 underconfident, with a variance about twice the realised one. The forecast table now holds fourteen
-rows. The two rows are in the scores table but not yet in the figures or the DM table.
+rows. Since 27 Nov the two rows are also in the coverage and Mincer-Zarnowitz figures and the DM
+table (not in the regime heatmap, which keeps the eight primary rows).
 
 M6 replication since 26 Nov (entry 6): AdaGaussMC's M6 code was found (gitlab.com/JdeVilmarest/m6-ijf)
 and the three methods are rebuilt in `evaluate/m6_replication.py` (`make m6-replication`), which writes
@@ -114,6 +115,17 @@ to calibrated in the organisers' sense. Chapters 1, 2 and 8 still follow the old
 `notebooks/m6_hypothesis7_for_supervisor.ipynb` is the five-figure version for the meeting. Under this
 arc item 1 below is an extension, no longer what the argument rests on.
 
+VOLARE results since 27 Nov (entry 17, proposed with entry 16): the test of the hypothesis as
+stated is the variance ratio, realised over forecast variance, tested against one with Newey-West
+errors on the cross-sectional mean per origin (`mean_test` in `evaluate/scores.py`).
+`evaluate/volare_results.py` (`make volare-results`, after scores and figures) writes the captioned
+tables of chapters 6 and 7, `fig_variance_ratio*` and the `volare` section of `_variables.yml`;
+chapters 6 and 7 are drafted to it. One day: forecast variance 11 to 20 percent too small for every
+model of the thesis, significant, in every regime. Twenty days: the same size but it is the covid
+episode; outside it most rows are within a few percent of one. SebastianR as published is the
+opposite (0.62). The ratio target's covid loss is an overshoot in April 2020, not a failure to rise.
+Chapters 1 to 4 and 8 are still to write or rewrite.
+
 Milestone 2 (due 9 Nov, overdue): forecast table and scores for all models in both settings, results
 chapter draft. Still missing, in order:
 
@@ -121,7 +133,7 @@ chapter draft. Still missing, in order:
    the common "distribution to ranks" step for every model. This is the largest piece left and the
    main schedule risk: the three validation scripts and the RPS/IR functions exist, but nothing joins
    them and no model writes `p_q1..p_q5` yet.
-2. Results chapter draft in `manuscript/index.qmd`.
+2. Results chapter draft: done 27 Nov (chapters 6 and 7).
 3. Smaller: MSIS and PIT in `run_scores.py` (both functions already sit in `evaluate/scores.py`);
    decision 5's regime windows leave 325 of the 2,177 test days unassigned, 294 of them the most
    recent fourteen months (entry 13) -- to settle with Nicolò before the results chapter.
