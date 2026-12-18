@@ -56,6 +56,17 @@ be tested directly).
 - Nothing from claude.ai chats is visible here. Anything decided verbally is lost unless it is written
   into `DECISIONS.md` or the memory notes.
 
+## Chapter order since 8 Dec 2026 (entry 19)
+
+The manuscript proceeds stage by stage: 4 Stage 1 methods (`04_methods_m6.qmd`), 5 M6 replicated,
+6 Stage 2 methods (`06_methods_volare.qmd`), 7 accuracy (`07_accuracy_volare.qmd`), 8 calibration
+(`08_calibration_volare.qmd`), 9 discussion (`09_discussion.qmd`). The status notes below were
+written before that and use the old numbers: their "chapters 6 and 7" are now 7 and 8, their
+"chapter 4" is now 4 and 6, their "chapter 8" is 9. Refer to chapters in the text with
+`@sec-...` labels, never a typed number. Chapter 4 is being drafted in Word
+(`notes/drafts/chapter_template_latex_style_SG.docx`); the rebuild sections for SebastianR,
+AdaGaussMC and Vilar are drafted, the test of overconfidence is next.
+
 ## Status (16 Nov 2026)
 
 Done: clean panel and features, decisions 1 to 5 and 7 to 10, data chapter material, Milestone 1 deck,

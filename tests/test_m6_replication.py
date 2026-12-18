@@ -120,3 +120,15 @@ def test_scoring_reproduces_the_published_leaderboard():
         ours = m6.score(m6.submitted(submissions, team["id"], symbols), targets)
         assert ours == pytest.approx(team["leaderboard_rps"], abs=5e-6)
     assert m6.score(np.full((12, 100, 5), 0.2), targets) == pytest.approx(0.16, abs=1e-9)
+
+
+def test_shifted_input_pairs_yesterdays_return_with_todays_market():
+    rng = np.random.default_rng(1)
+    days = pd.bdate_range("2022-01-03", periods=30)
+    raw = pd.DataFrame(rng.normal(0, 0.01, (30, 4)), index=days, columns=list("ABCD"))
+    market = raw[["A", "B"]].mean(axis=1)
+    lr = raw.sub(market, axis=0)                                      # the team's input: r_{i,t} - m_t
+    moved = m6.shifted_input(lr, market, [2], 1)
+    assert moved[["A", "B", "D"]].equals(lr[["A", "B", "D"]])         # the other assets are untouched
+    assert np.isnan(moved["C"].iloc[0])
+    assert np.allclose(moved["C"].iloc[1:], raw["C"].shift(1).iloc[1:] - market.iloc[1:])   # r_{i,t-1} - m_t

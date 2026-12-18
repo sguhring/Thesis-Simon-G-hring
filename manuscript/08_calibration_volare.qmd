@@ -20,7 +20,7 @@ scores run) and the conformal recalibration row planned for Milestone 3.
 -->
 
 The organisers of M6 expected forecasts to "have smaller variance than observed in the data".
-Chapter 5 showed that their test could not reach that statement, because it examined probabilities
+@sec-m6 showed that their test could not reach that statement, because it examined probabilities
 of ranks and a rank probability does not contain the level of the variance. This chapter tests the
 statement itself. For {{< var volare.n_stocks >}} stocks, {{< var volare.n_models >}} model rows
 and two horizons, the variance a model forecast is compared with the variance that was then
@@ -39,14 +39,14 @@ $$
 If the forecast is what the realised variance turns out to be on average, the ratio has mean one.
 A mean above one says that the forecast variance was smaller than the variance observed, which is
 overconfidence in the wording of the hypothesis. A mean below one says the opposite. The condition
-that the mean ratio is one is also the condition under which the QLIKE of Chapter 6 is smallest, so
+that the mean ratio is one is also the condition under which the QLIKE of @sec-accuracy is smallest, so
 the test asks about the same property the accuracy measure rewards.
 
 The ratios of one day are not independent across stocks, and at twenty days consecutive forecasts
 overlap. The ratio is therefore averaged across the stocks at each origin, and the mean of that
 series is tested against one with Newey-West standard errors and
 {{< var volare.hac_lags >}} lags [@newey1987simple]. This is the construction of the
-Diebold-Mariano test in Chapter 6, applied to one series instead of a difference. A t statistic
+Diebold-Mariano test in @sec-accuracy, applied to one series instead of a difference. A t statistic
 beyond 1.96 in absolute value rejects a mean of one at the 5 percent level.
 
 ## The variance is too small at one day
@@ -68,9 +68,9 @@ from one, with t statistics between {{< var volare.h1.own.t_min >}} and
 one for {{< var volare.h1.garch.stocks_above >}} of the {{< var volare.n_stocks >}} stocks under
 GARCH and for all {{< var volare.h1.har.stocks_above >}} under HAR.
 
-It also does not separate the model families. The most accurate model of Chapter 6, LightGBM, has
+It also does not separate the model families. The most accurate model of @sec-accuracy, LightGBM, has
 a ratio of {{< var volare.h1.lgbm.ratio >}}, between GARCH and HAR. Accuracy and the level of the
-variance are different properties, as Chapter 6 anticipated: the model that is closest to the
+variance are different properties, as @sec-accuracy anticipated: the model that is closest to the
 outcome day by day states a variance that is too small by about as much as the others.
 
 The four rows that forecast the median are the most overconfident in the table, with ratios of
@@ -147,7 +147,7 @@ well, though closer to it for the models estimated on daily returns
 SebastianR's model as published is the one row on the other side. Its ratio is
 {{< var volare.h1.sebrad.ratio >}} at one day and {{< var volare.h20.sebrad.ratio >}} at twenty,
 significantly below one, and below one for every stock: the realised variance was well below
-what the model stated. This is the doubling found in Chapter 5, now measured
+what the model stated. This is the doubling found in @sec-m6, now measured
 against outcomes. The model that reached third place in M6 is, on the hypothesis as the organisers
 worded it, underconfident.
 
@@ -160,13 +160,16 @@ regime), because it does not move. AdaVol, the other M6 method, behaves like the
 descends from at one day ({{< var volare.h1.adavol.ratio >}}) and is the most overconfident row
 during covid ({{< var volare.h20.adavol.regime.covid >}} at twenty days).
 
-## Does the forecast move enough? Mincer-Zarnowitz slopes
+## Are high forecasts too high? Mincer-Zarnowitz slopes
 
-The variance ratio asks about the level. A second question is whether the forecast moves enough
-with the outcome: a model can be right on average and still be too low when variance is high and
-too high when it is low. The Mincer-Zarnowitz regression [@mincer1969evaluation] of the log
-realised variance on the log forecast measures this with its slope. A slope of one means the
-forecast moves one for one with the outcome; a slope below one means it moves too little.
+The variance ratio asks about the level. A second question is whether the error depends on the
+forecast itself: a model can be right on average and still be too high whenever its forecast is
+high and too low whenever it is low. The Mincer-Zarnowitz regression [@mincer1969evaluation] of
+the log realised variance on the log forecast measures this with its slope. A slope of one means
+that a forecast 10 percent higher is followed by a realised variance 10 percent higher. A slope
+below one means the realised variance rises by less: the forecasts lie too far apart. This is the
+counterpart, for a variance, of the calibration slope of @sec-m6, where a slope below one meant
+probabilities too far from 0.2.
 
 ![Mincer-Zarnowitz slope with 95 percent Newey-West interval, by model and horizon.](figures/fig_mz_beta){#fig-mz-beta}
 
@@ -178,16 +181,27 @@ that see only daily returns do not: {{< var volare.h1.garch.mz_beta >}} for GARC
 rescaling a forecast shifts its logarithm by a constant. At twenty days the slopes are lower
 throughout, and the ratio variant of LightGBM falls to {{< var volare.h20.lgbm_ratio.mz_beta >}}.
 
+The slope says where the overconfidence of the previous sections sits. For GARCH at one day the
+variance ratio is {{< var volare.h1.garch.decile_low >}} in the tenth of cases with the lowest
+forecasts and {{< var volare.h1.garch.decile_high >}} in the tenth with the highest. Its variance
+is too small when it expects calm and, if anything, too large when it expects turbulence. For
+LightGBM the ratio is {{< var volare.h1.lgbm.decile_low >}} and
+{{< var volare.h1.lgbm.decile_high >}}: with a slope near one, its shortfall is present at both ends
+and does not turn into an excess where the forecast is high.
+
 ![Cross-sectional mean annualised volatility of the 40 stocks, realised and forecast one day ahead, with the covid window enlarged.](figures/fig_volatility_path){#fig-volatility-path}
 
-@fig-volatility-path shows what a slope below one looks like. Averaged across the stocks, realised
-volatility peaked at {{< var volare.path.realised_peak >}} percent a year on
-{{< var volare.path.realised_peak_date >}}. The highest average one-day forecasts in the covid regime were
+@fig-volatility-path shows the forecasts next to the outcome over time. It is not a picture of
+the slope. It shows the level in a crisis: averaged across the stocks, realised volatility peaked
+at {{< var volare.path.realised_peak >}} percent a year on {{< var volare.path.realised_peak_date >}},
+while the highest average one-day forecasts in the covid regime were
 {{< var volare.path.garch_peak >}} percent for GARCH, {{< var volare.path.har_pooled_peak >}} for
-the pooled HAR and {{< var volare.path.lgbm_peak >}} for LightGBM. @fig-mz-calibration makes the
-same comparison across the whole sample by sorting the forecasts into ten groups. Every line lies
-below the diagonal by construction, since the mean of a logarithm is below the logarithm of the
-mean; the figure is read for its slope.
+the pooled HAR and {{< var volare.path.lgbm_peak >}} for LightGBM. No model reached the peak, and
+after it the forecasts stayed above the outcome, which is the ratio below one for April 2020
+reported above. @fig-mz-calibration shows the slope itself by sorting the forecasts of the whole
+sample into ten groups. Every line lies below the diagonal by construction, since the mean of a
+logarithm is below the logarithm of the mean; the figure is read for how the gap to the diagonal
+changes from left to right. For GARCH it widens as the forecast rises.
 
 ![Mean log realised variance against mean log forecast by forecast decile, GARCH(1,1), pooled HAR and LightGBM.](figures/fig_mz_calibration){#fig-mz-calibration}
 
@@ -258,7 +272,7 @@ HAR {{< var volare.h20.har.ceiling_max >}}, while the highest realised twenty-da
 stock was {{< var volare.h20.realised_max >}} percent. For forecasts made in March 2020 the ratio
 was {{< var volare.h20.month.m2020_03.lgbm >}} for LightGBM against
 {{< var volare.h20.month.m2020_03.garch >}} for GARCH. This is the cliff in the cumulative loss of
-Chapter 6.
+@sec-accuracy.
 
 ### The ratio target overshoots
 
@@ -303,7 +317,7 @@ leaves the range it has seen: the trees stop at a ceiling, and the variant desig
 ceiling overshoots afterwards.
 
 It does not hold for the one M6 method whose variance can be read off. SebastianR's model stated
-a variance well above the one observed, with a ratio of {{< var volare.h1.sebrad.ratio >}}. Together with Chapter 5 this closes
+a variance well above the one observed, with a ratio of {{< var volare.h1.sebrad.ratio >}}. Together with @sec-m6 this closes
 the argument. The organisers' test, applied to ranks, found this method close to calibrated; the
 hypothesis as they worded it, applied to its variance, finds it underconfident; and the models for
 which the hypothesis does hold are found only once the variance is observed.

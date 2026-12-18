@@ -1,10 +1,10 @@
 # Accuracy on 40 US stocks {#sec-accuracy}
 
 <!--
-Argument of the chapter (entry 16 arc, entry 17 for the test that follows in Chapter 7). Chapter 5
+Argument of the chapter (entry 16 arc, entry 17 for the test that follows in @sec-calibration). @sec-m6
 ended with a statement about variance that M6 data cannot test. Before testing it, this chapter
 establishes which variance forecasts are accurate, because accuracy and the level of the variance
-are different questions and Chapter 7 needs both. Three results. (1) The two M6 methods that carry
+are different questions and @sec-calibration needs both. Three results. (1) The two M6 methods that carry
 a variance are the least accurate rows in the table: a high rank in M6 says nothing about the
 variance forecast. (2) At one day LightGBM is the most accurate and the whole gain over HAR is the
 functional form; at twenty days the pooled HAR is best and LightGBM falls behind GARCH. (3) The
@@ -18,19 +18,19 @@ Not yet in Appendix A and therefore not claimed here: the earnings-day treatment
 Diebold-Mariano test.
 -->
 
-Chapter 5 ended with a statement that the M6 data cannot test: that forecasts have a smaller
+@sec-m6 ended with a statement that the M6 data cannot test: that forecasts have a smaller
 variance than the data. On the VOLARE panel it can be tested, because the realised variance of each
 stock is observed every day [@cipollini2026volare]. Two questions have to be kept apart there. The
 first is which forecasts are accurate, meaning close to the realised variance day by day. The
 second is whether the forecast variance is too small on average. A model can be the most accurate
 in the table and still state a variance that is too small, and the reverse. This chapter answers
-the first question and Chapter 7 the second.
+the first question and @sec-calibration the second.
 
 The comparison covers {{< var volare.n_stocks >}} stocks and forecast origins from
 {{< var volare.first_origin >}} to {{< var volare.last_origin >}}, with a forecast on every trading
 day at horizons of 1 and 20 days: {{< var volare.h1.n_origins >}} origins at one day and
-{{< var volare.h20.n_origins >}} at twenty. The rows are the models of Chapter 4 and the two
-methods from Chapter 5 that produce a variance: AdaVol, and SebastianR's covariance model, once as
+{{< var volare.h20.n_origins >}} at twenty. The rows are the models of @sec-methods-volare and the two
+methods from @sec-m6 that produce a variance: AdaVol, and SebastianR's covariance model, once as
 published and once rescaled so that its variance is the sample variance it was estimated from.
 
 ## The scores table
@@ -65,10 +65,10 @@ At twenty days the ranking changes. The pooled HAR is the most accurate row at
 GARCH, and its ratio variant at {{< var volare.h20.lgbm_ratio.qlike_rel >}}. The mean squared error
 of the ratio variant, {{< var volare.h20.lgbm_ratio.mse >}} against
 {{< var volare.h20.lgbm.mse >}} for the level variant, is of a different order from every other
-row. Chapter 7 traces it to a handful of forecasts in April 2020.
+row. @sec-calibration traces it to a handful of forecasts in April 2020.
 
 The rows that forecast the median instead of the mean are in @tbl-scores-median of Appendix A. Each
-is less accurate than its twin at both horizons. They matter in Chapter 7, where the difference
+is less accurate than its twin at both horizons. They matter in @sec-calibration, where the difference
 between the two is one of the mechanisms.
 
 ## The M6 methods as variance forecasts
@@ -76,14 +76,14 @@ between the two is one of the mechanisms.
 The two methods from the top of the M6 leaderboard are the least accurate rows of the table.
 SebastianR's model has a QLIKE of {{< var volare.h1.sebrad.qlike_rel >}} relative to GARCH at one
 day and {{< var volare.h20.sebrad.qlike_rel >}} at twenty. Part of that is the doubling of the
-variance described in Chapter 5. With the doubling removed the values are
+variance described in @sec-m6. With the doubling removed the values are
 {{< var volare.h1.sebrad_scaled.qlike_rel >}} and {{< var volare.h20.sebrad_scaled.qlike_rel >}},
 still behind the naive forecast. The reason is the estimation window. A sample variance over three
 years moves slowly, while the naive forecast averages the last 22 days and follows the level of
 volatility. AdaVol, the model behind fifth place, sits between GARCH and the naive forecast at
 both horizons; its deficit against GARCH is not significant (@tbl-dm).
 
-This is the bridge from Chapter 5 shown in numbers. Third place in M6 was reached with a variance
+This is the bridge from @sec-m6 shown in numbers. Third place in M6 was reached with a variance
 forecast that a 22-day average beats, and fifth place with one that does not improve on
 GARCH(1,1). The M6 score ranked assets against each
 other and did not reward the variance forecast itself, so a high rank there carries no information
@@ -166,5 +166,5 @@ Second, which model is "best" depends on the horizon, and at twenty days on one 
 
 Neither finding says whether the forecast variances are too small. QLIKE measures the distance
 between forecast and outcome day by day, and a model can have the smallest distance while standing
-on one side of the outcome on average. The hypothesis of Chapter 5 is a statement about that
-side. Chapter 7 tests it.
+on one side of the outcome on average. The hypothesis of @sec-m6 is a statement about that
+side. @sec-calibration tests it.

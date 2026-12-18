@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SebastianR Simulation Cheat Sheet</title>
+<meta name="claude:search" content="A one-page cheat sheet that explains, piece by piece, the two formulas of the SebastianR M6 method: how one day of 100 asset returns is simulated from a multivariate Student-t (covariance square root, normal draws, a shared chi-square divisor, degrees of freedom) and how simulated returns are turned into quintile probabilities by ranking and counting. Colour-coded formula with a card per symbol, the numbers used in the thesis, and three things to remember. Looks like a printable study sheet or formula reference.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* layout idea: one printable column; a big colour-coded formula, then one card per symbol in the same colours */
+    --bg: #f3f5f8;
+    --card: #ffffff;
+    --ink: #1a2330;
+    --muted: #5a6778;
+    --line: #d5dce4;
+    --wash: #e9eef4;
+    --c-cov: #1f55b5;   /* covariance square root */
+    --c-z: #15803d;     /* normal draws */
+    --c-w: #c2410c;     /* chi-square divisor */
+    --c-nu: #7e22ce;    /* degrees of freedom */
+    --c-eps: #1a2330;   /* the result */
+    --c-sum: #0e7490;   /* average over runs */
+    --c-ind: #b45309;   /* indicator */
+    --c-y: #1f55b5;     /* simulated return */
+    --c-k: #be185d;     /* the fifth */
+    --font-display: "STIX Two Text", "Times New Roman", Georgia, serif;
+    --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+    --font-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #131a22; --card: #1b232d; --ink: #e7ecf2; --muted: #9eaab8; --line: #2b3642; --wash: #222c37;
+      --c-cov: #7ea6ff; --c-z: #5fd39a; --c-w: #ff9b6a; --c-nu: #c89bff; --c-eps: #e7ecf2;
+      --c-sum: #67d3ea; --c-ind: #f3b65a; --c-y: #7ea6ff; --c-k: #ff86b7;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #131a22; --card: #1b232d; --ink: #e7ecf2; --muted: #9eaab8; --line: #2b3642; --wash: #222c37;
+    --c-cov: #7ea6ff; --c-z: #5fd39a; --c-w: #ff9b6a; --c-nu: #c89bff; --c-eps: #e7ecf2;
+    --c-sum: #67d3ea; --c-ind: #f3b65a; --c-y: #7ea6ff; --c-k: #ff86b7;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+    padding: 28px 16px 48px;
+  }
+  main { max-width: 980px; margin: 0 auto; display: grid; gap: 22px; }
+
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: 30px; line-height: 1.15; margin: 0; text-wrap: balance; }
+  .lede { color: var(--muted); margin: 0; max-width: 70ch; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px 0; align-items: center; margin-top: 8px; font-size: 13.5px; }
+  .flow .step { background: var(--wash); border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; white-space: nowrap; }
+  .flow .arrow { width: 18px; height: 1px; background: var(--line); position: relative; }
+  .flow .arrow::after { content: ""; position: absolute; right: -1px; top: -3px; border: 3.5px solid transparent; border-left-color: var(--line); }
+
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px 20px; display: grid; gap: 14px; }
+  h2 { font-family: var(--font-display); font-weight: 600; font-size: 20px; margin: 0; display: flex; gap: 10px; align-items: baseline; }
+  h2 .no { font-family: var(--font-body); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .job { color: var(--muted); margin: -8px 0 0; max-width: 75ch; }
+
+  /* the formula, built from spans so every part carries its own colour */
+  .formula {
+    font-family: var(--font-math); font-size: 30px; line-height: 1.2;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px;
+    padding: 14px 16px; background: var(--wash); border-radius: 8px; overflow-x: auto;
+  }
+  .formula .i { font-style: italic; }
+  .formula sub, .formula sup { font-size: .58em; line-height: 0; }
+  .formula sub { vertical-align: -.25em; }
+  .formula sup { vertical-align: .55em; }
+  .formula .frac { display: inline-grid; grid-template-rows: auto auto; text-align: center; vertical-align: middle; }
+  .formula .frac .num { padding: 0 6px 2px; border-bottom: 1.5px solid currentColor; }
+  .formula .frac .den { padding: 2px 6px 0; }
+  .formula .rad { border-top: 1.5px solid currentColor; padding: 1px 3px 0 2px; margin-left: 1px; }
+  .formula .big { font-size: 1.5em; line-height: .9; vertical-align: -.1em; }
+  .formula .aside { font-size: .62em; color: var(--muted); margin-left: 10px; align-self: center; }
+  .part { color: var(--part); border-radius: 4px; padding: 0 2px; transition: background .12s; }
+  .part.lit { background: color-mix(in srgb, var(--part) 16%, transparent); }
+
+  /* symbol cards */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+  .card { border: 1px solid var(--line); border-left: 4px solid var(--part); border-radius: 8px; padding: 10px 12px 11px; display: grid; gap: 4px; background: var(--card); transition: background .12s; cursor: default; }
+  .card:hover, .card.lit { background: color-mix(in srgb, var(--part) 7%, var(--card)); }
+  .card .sym { font-family: var(--font-math); font-size: 22px; color: var(--part); line-height: 1.1; }
+  .card .sym sub, .card .sym sup { font-size: .6em; }
+  .card .sym .i { font-style: italic; }
+  .card .name { font-weight: 700; font-size: 14.5px; }
+  .card p { margin: 0; font-size: 14px; }
+  .card .why { color: var(--muted); font-size: 13.5px; }
+  .card .why b { color: var(--ink); font-weight: 600; }
+
+  .numbers { display: flex; flex-wrap: wrap; gap: 8px; }
+  .numbers div { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13.5px; background: var(--wash); }
+  .numbers b { font-family: var(--font-math); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .numbers span { color: var(--muted); }
+
+  .remember { display: grid; gap: 10px; }
+  .remember ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; max-width: 80ch; }
+  .remember li::marker { font-weight: 700; color: var(--muted); }
+  .remember li b { font-weight: 700; }
+  .m { font-family: var(--font-math); font-size: 1.08em; }
+  .m .i { font-style: italic; }
+  .m sub, .m sup { font-size: .65em; }
+
+  footer { color: var(--muted); font-size: 12.5px; max-width: 80ch; }
+
+  @media (max-width: 480px) { .formula { font-size: 24px; } h1 { font-size: 25px; } }
+  @media (prefers-reduced-motion: reduce) { .part, .card { transition: none; } }
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { padding: 0; font-size: 11.5px; background: #fff; color: #000; }
+    main { gap: 10px; }
+    section { padding: 10px 12px; break-inside: avoid; }
+    .formula { font-size: 22px; padding: 8px 10px; }
+    .card p { font-size: 11px; } .card .why { font-size: 10.5px; } .card .sym { font-size: 17px; }
+    .cards { gap: 6px; } h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>SebastianR's simulation, one symbol at a time</h1>
+    <p class="lede">The M6 method of chapter 5 that draws daily returns for all 100 assets at once from a fat-tailed distribution, sums them over the four-week period, and reads the quintile probabilities off the simulated rankings.</p>
+    <div class="flow">
+      <span class="step">3-year covariance from history</span><span class="arrow"></span>
+      <span class="step">draw one day (formula 1)</span><span class="arrow"></span>
+      <span class="step">sum about 20 days</span><span class="arrow"></span>
+      <span class="step">rank the 100 assets</span><span class="arrow"></span>
+      <span class="step">count over 10,000 runs (formula 2)</span><span class="arrow"></span>
+      <span class="step">p<sub>q1</sub> to p<sub>q5</sub></span>
+    </div>
+  </header>
+
+  <section id="day">
+    <h2><span class="no">Formula 1</span>How one simulated day is made</h2>
+    <p class="job">Read it from right to left: plain random draws, then shaped by the covariance, then stretched on some days by a shared fat-tail factor.</p>
+    <div class="formula" aria-label="epsilon d equals sigma hat to the one half times z d, divided by the square root of w d over nu">
+      <span class="part i" data-part="eps" style="--part: var(--c-eps)">ε<sub>d</sub></span>
+      <span>=</span>
+      <span class="frac">
+        <span class="num"><span class="part" data-part="cov" style="--part: var(--c-cov)">Σ̂<sup>1/2</sup></span> <span class="part i" data-part="z" style="--part: var(--c-z)">z<sub>d</sub></span></span>
+        <span class="den"><span class="part" data-part="w" style="--part: var(--c-w)">√<span class="rad"><span class="i">w<sub>d</sub></span> / <span class="part i" data-part="nu" style="--part: var(--c-nu)">ν</span></span></span></span>
+      </span>
+      <span class="aside"><span class="part i" data-part="z" style="--part: var(--c-z)">z<sub>d</sub></span> ~ N(0, I),&nbsp;&nbsp;<span class="part i" data-part="w" style="--part: var(--c-w)">w<sub>d</sub></span> ~ χ²<sub><span class="part i" data-part="nu" style="--part: var(--c-nu)">ν</span></sub></span>
+    </div>
+
+    <div class="cards">
+      <div class="card" data-part="eps" style="--part: var(--c-eps)">
+        <div class="sym"><span class="i">ε<sub>d</sub></span></div>
+        <div class="name">The simulated returns of day d</div>
+        <p>One row of 100 numbers: what every asset did on simulated day d. The four-week return of an asset is the sum of its entries over the roughly 20 trading days of the period.</p>
+        <p class="why"><b>Why it matters.</b> This is the only output of formula 1. Everything downstream (ranking, counting) works on sums of these rows.</p>
+      </div>
+      <div class="card" data-part="z" style="--part: var(--c-z)">
+        <div class="sym"><span class="i">z<sub>d</sub></span> ~ N(0, I)</div>
+        <div class="name">100 independent standard normal draws</div>
+        <p>Plain coin tosses, one per asset: mean 0, variance 1, and the identity matrix I says no asset is linked to any other yet.</p>
+        <p class="why"><b>Why it matters.</b> This is the raw randomness. On its own it knows nothing about volatility or co-movement; the next two pieces add both.</p>
+      </div>
+      <div class="card" data-part="cov" style="--part: var(--c-cov)">
+        <div class="sym">Σ̂<sup>1/2</sup></div>
+        <div class="name">Square root of the estimated covariance matrix</div>
+        <p>Σ̂ is the sample covariance of daily log returns over the last three years, recomputed on a bootstrap resample of the days for every path, with moves of 40 percent or more dropped. Multiplying z<sub>d</sub> by its square root gives each asset its own volatility and makes assets that usually move together move together here too. The code takes the root through an eigen-decomposition.</p>
+        <p class="why"><b>Why it matters.</b> All the co-movement lives here. Without this step the simulated ranks would be pure noise.</p>
+      </div>
+      <div class="card" data-part="w" style="--part: var(--c-w)">
+        <div class="sym">√(<span class="i">w<sub>d</sub></span> / <span class="i">ν</span>),&nbsp; <span class="i">w<sub>d</sub></span> ~ χ²<sub><span class="i">ν</span></sub></div>
+        <div class="name">One shared fat-tail factor per day</div>
+        <p>w<sub>d</sub> is a single chi-square draw for the whole day, the same number for all 100 assets. Its average is ν, so w<sub>d</sub>/ν is 1 on average and the division usually does almost nothing. When w<sub>d</sub> comes out small, every asset's move is divided by a small number and blown up at once.</p>
+        <p class="why"><b>Why it matters.</b> A normal never produces the big days seen in stock returns. This divisor adds them, and because it is shared, a crash day is a crash day for everybody.</p>
+      </div>
+      <div class="card" data-part="nu" style="--part: var(--c-nu)">
+        <div class="sym"><span class="i">ν</span> = 4</div>
+        <div class="name">Degrees of freedom</div>
+        <p>Controls how fat the tails are: the smaller ν, the more often w<sub>d</sub> is small. SebastianR's code uses 4. The variance of ε<sub>d</sub> is then ν/(ν−2) = 2 times Σ̂, not Σ̂ itself.</p>
+        <p class="why"><b>Why it matters.</b> The method forecasts twice the variance its own covariance estimate says. In chapter 6 the sebrad row is underconfident with a forecast variance of about twice the realised one.</p>
+      </div>
+      <div class="card" data-part="eps" style="--part: var(--c-eps)">
+        <div class="sym">normal ÷ √(χ²/ν)</div>
+        <div class="name">Together: a multivariate Student-t</div>
+        <p>A normal vector divided by the square root of a shared chi-square over its degrees of freedom is the textbook recipe for a multivariate t with ν degrees of freedom and scale matrix Σ̂.</p>
+        <p class="why"><b>Why it matters.</b> That name is all the manuscript needs to say, once it has defined ν and said whether Σ̂ was rescaled.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="ranks">
+    <h2><span class="no">Formula 2</span>From simulated returns to quintile probabilities</h2>
+    <p class="job">Run the simulation many times, sort the assets in each run, and let the share of runs in which an asset lands in a fifth be the probability of that fifth.</p>
+    <div class="formula" aria-label="f i t k equals one over S times the sum over s from 1 to S of the indicator that y i superscript s ranks in fifth k">
+      <span class="part i" data-part="f" style="--part: var(--c-eps)">f<sub>i,t,k</sub></span>
+      <span>=</span>
+      <span class="part" data-part="sum" style="--part: var(--c-sum)"><span class="frac"><span class="num">1</span><span class="den"><span class="i">S</span></span></span> <span class="big">Σ</span><sub><span class="i">s</span>=1</sub><sup><span class="i">S</span></sup></span>
+      <span class="part" data-part="ind" style="--part: var(--c-ind)">1{</span><span class="part i" data-part="y" style="--part: var(--c-y)">y<sub>i</sub><sup>(s)</sup></span> <span class="part" data-part="k" style="--part: var(--c-k)">ranks in fifth <span class="i">k</span></span><span class="part" data-part="ind" style="--part: var(--c-ind)">}</span>
+    </div>
+
+    <div class="cards">
+      <div class="card" data-part="f" style="--part: var(--c-eps)">
+        <div class="sym"><span class="i">f<sub>i,t,k</sub></span></div>
+        <div class="name">Forecast probability that asset i ends period t in fifth k</div>
+        <p>Five numbers per asset and period that sum to one. These are the p<sub>q1</sub> to p<sub>q5</sub> a team submits to M6, and what the ranked probability score grades.</p>
+        <p class="why"><b>Why it matters.</b> This is the common "distribution to ranks" step: every method differs only in how it produces the simulated returns that go in.</p>
+      </div>
+      <div class="card" data-part="sum" style="--part: var(--c-sum)">
+        <div class="sym">(1/<span class="i">S</span>) Σ<sub><span class="i">s</span>=1</sub><sup><span class="i">S</span></sup></div>
+        <div class="name">Average over the S simulated runs</div>
+        <p>S is the number of complete four-week paths simulated, 10,000 in the code. Adding up zeros and ones and dividing by S gives a share, and a share of runs is a probability.</p>
+        <p class="why"><b>Why it matters.</b> More runs means less simulation noise in the probabilities; with 10,000 the noise is about 0.005 on a probability near 0.2.</p>
+      </div>
+      <div class="card" data-part="y" style="--part: var(--c-y)">
+        <div class="sym"><span class="i">y<sub>i</sub><sup>(s)</sup></span></div>
+        <div class="name">Asset i's simulated period return in run s</div>
+        <p>The sum of ε<sub>d</sub> for asset i over the trading days of the period, in run number s. Each run uses its own bootstrap covariance and its own daily draws.</p>
+        <p class="why"><b>Why it matters.</b> This is where formula 1 enters formula 2: one run means one path of daily rows, summed.</p>
+      </div>
+      <div class="card" data-part="ind" style="--part: var(--c-ind)">
+        <div class="sym">1{ … }</div>
+        <div class="name">Indicator: 1 if true, 0 if not</div>
+        <p>A yes/no switch. In run s it is 1 when asset i landed in fifth k and 0 otherwise, so each run casts one vote for exactly one fifth per asset.</p>
+        <p class="why"><b>Why it matters.</b> It turns a ranking, which is not a number you can average, into something you can.</p>
+      </div>
+      <div class="card" data-part="k" style="--part: var(--c-k)">
+        <div class="sym">ranks in fifth <span class="i">k</span></div>
+        <div class="name">Where asset i sits among the 100 in that run</div>
+        <p>Sort the 100 simulated period returns of run s. Positions 1 to 20 are fifth 1 (the worst), 81 to 100 are fifth 5 (the best). The code sorts twice to get the rank and divides by 20.</p>
+        <p class="why"><b>Why it matters.</b> M6 scores ranks, not returns. A method can get every return level wrong and still score well if the order is right.</p>
+      </div>
+      <div class="card" data-part="f" style="--part: var(--c-eps)">
+        <div class="sym">0.2, 0.2, 0.2, 0.2, 0.2</div>
+        <div class="name">The fallback</div>
+        <p>An asset with no usable price history in the window gets 0.2 for every fifth, the same as saying nothing. The all-0.2 submission scores an RPS of 0.16, the benchmark every team is measured against.</p>
+        <p class="why"><b>Why it matters.</b> It is the reference line of chapter 5's tables: a method helps only when it beats 0.16.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="no">Numbers</span>As used in the thesis rebuild</h2>
+    <div class="numbers">
+      <div><b>100</b> <span>assets ranked together</span></div>
+      <div><b>3 years</b> <span>of daily log returns for Σ̂</span></div>
+      <div><b>40 %</b> <span>daily moves at or above this are dropped</span></div>
+      <div><b>ν = 4</b> <span>degrees of freedom</span></div>
+      <div><b>×2</b> <span>variance inflation, ν/(ν−2)</span></div>
+      <div><b>S = 10,000</b> <span>paths, each on its own bootstrap of the days</span></div>
+      <div><b>≈ 20</b> <span>trading days summed per four-week period</span></div>
+      <div><b>0.16</b> <span>RPS of the all-0.2 benchmark</span></div>
+    </div>
+  </section>
+
+  <section class="remember">
+    <h2><span class="no">Keep</span>Three things to remember</h2>
+    <ol>
+      <li><b>The fat tails are shared.</b> <span class="m"><span class="i">w<sub>d</sub></span></span> is one number for the whole day, so extreme days hit all assets together. That is tail dependence, which no covariance matrix on its own can produce.</li>
+      <li><b>The t-scaling doubles the variance.</b> With ν = 4 the simulated variance is 2Σ̂. If a method reports Σ̂ as its variance forecast, its draws are wider than it claims. That is the under- or overconfidence question the thesis is about, so the text should say what ν each method uses and whether Σ̂ was rescaled.</li>
+      <li><b>Within one day the ranks do not move.</b> Dividing all 100 assets by the same number changes no ordering. <span class="m"><span class="i">w<sub>d</sub></span></span> matters only because the period return sums about 20 days, and the days with a small <span class="m"><span class="i">w<sub>d</sub></span></span> dominate that sum and so decide the final ranking.</li>
+    </ol>
+  </section>
+
+  <footer>Source: SebastianR's published M6 code as rebuilt in the thesis (rebuild_sebastianr in m6_replication.py, mean set to zero). Hover a card to light up its part of the formula.</footer>
+</main>
+<script>
+  (function () {
+    var cards = document.querySelectorAll('.card[data-part]');
+    var parts = document.querySelectorAll('.part[data-part]');
+    function set(section, name, on) {
+      section.querySelectorAll('[data-part="' + name + '"]').forEach(function (el) { el.classList.toggle('lit', on); });
+    }
+    cards.forEach(function (card) {
+      var section = card.closest('section');
+      var name = card.getAttribute('data-part');
+      card.addEventListener('mouseenter', function () { set(section, name, true); });
+      card.addEventListener('mouseleave', function () { set(section, name, false); });
+    });
+    parts.forEach(function (part) {
+      var section = part.closest('section');
+      var name = part.getAttribute('data-part');
+      part.addEventListener('mouseenter', function () { set(section, name, true); });
+      part.addEventListener('mouseleave', function () { set(section, name, false); });
+    });
+  })();
+</script>
+</body>
+</html>

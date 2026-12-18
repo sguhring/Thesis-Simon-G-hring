@@ -17,9 +17,9 @@ notes/literature_review_hypotheses.pdf and notes/primer.md. Target length eight 
 
 <!-- Squared returns are an unbiased but noisy proxy; intraday realised variance (five-minute,
 subsampled) is far less noisy (cipollini2026volare for the data, Patton 2011 for the proxy
-argument). Overnight variance and why it is added back (decision 2, discussed fully in Chapter 3).
+argument). Overnight variance and why it is added back (decision 2, discussed fully in @sec-data).
 The log transform and the retransformation problem: the mean of the log sits below the log of the
-mean for a right-skewed variable, which is the thread picked up in Chapter 7. -->
+mean for a right-skewed variable, which is the thread picked up in @sec-calibration. -->
 
 ## Three model families
 

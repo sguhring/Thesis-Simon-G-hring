@@ -80,8 +80,11 @@ m6:
       # AdaGaussMC: the repository's data end at submission 12; Vilar names none)
       sebastianr: {id: "7cb34dbb", label: "SebastianR", leaderboard_rps: 0.15649, published_from: 8}
       adagaussmc: {id: "b1002bc9", label: "AdaGaussMC", leaderboard_rps: 0.15692, published_from: 12}
-    sebastianr: {years: 3, df: 4, resamples: 1000, draws_per_resample: 10}   # the code: 10,000 x 1
-    adagaussmc: {n_sims: 100000}
+    sebastianr: {years: 3, df: 4, resamples: 10000, draws_per_resample: 1}   # as in the author's code (7 Dec 2026)
+    # shift: in submission 11 the returns of assets 58 to 99 (team's order, EWJ to XLB) were paired with
+    # the next trading day's market mean (DECISIONS.md entry 6, 8 Dec 2026). Reported as a check next to
+    # the rebuild; the rebuild itself stays the method as published.
+    adagaussmc: {n_sims: 100000, shift: {submission: 11, first_asset: 58, last_asset: 99, lag_days: 1}}
     # The organisers' test of Hypothesis 7 (ijf_Hypothesis7.R): bins of 0.05. n_resamples: draws of the 12
     # periods for the slope intervals. scale_factor: every volatility multiplied by it, to show the ranks ignore it.
     hypothesis7: {bin_width: 0.05, n_resamples: 2000, scale_factor: 2.0, n_sims: 200000}

@@ -27,7 +27,7 @@ figures: manuscript/figures/fig_ladder.pdf
 manuscript/figures/fig_ladder.pdf: data/processed/scores.parquet src/thesis/evaluate/figures.py src/thesis/evaluate/style.py
 	$(PY) -m thesis.evaluate.figures
 
-# Chapters 6 and 7: captioned tables, the variance-ratio test (decision 17) and the text numbers
+# Chapters 7 and 8: captioned tables, the variance-ratio test (decision 17) and the text numbers
 volare-results: manuscript/tables/variance_ratio.md
 manuscript/tables/variance_ratio.md: data/processed/scores.parquet config.yaml src/thesis/evaluate/volare_results.py src/thesis/evaluate/figures.py src/thesis/evaluate/scores.py
 	$(PY) -m thesis.evaluate.volare_results

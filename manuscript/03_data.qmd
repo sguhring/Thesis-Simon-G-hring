@@ -1,4 +1,4 @@
-# Data
+# Data {#sec-data}
 
 <!--
 Argument of the chapter. The daily truth the models are scored against is a construction, not an

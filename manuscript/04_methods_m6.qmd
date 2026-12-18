@@ -1,0 +1,128 @@
+# Stage 1 methods: the M6 setting {#sec-methods-m6}
+
+<!--
+Argument of the chapter (entries 18 and 19). The thesis proceeds stage by stage (entry 19): this
+chapter gives the reason for two stages and the methods of the first; Chapter 5 reports its results
+and what they imply; Chapter 6 gives the methods of the second stage; Chapters 7 and 8 its results.
+Stage 1 asks what the best M6 methods did and what the organisers' test can see.
+
+Rules for what goes where (entry 18, still in force):
+- A concept is defined where it is first used; later sections refer back.
+- This chapter explains each M6 method from a volatility to five probabilities. How AdaVol's and
+  SebastianR's variance is produced on a single stock is in Chapter 6 (@sec-adavol,
+  @sec-sebrad-variance).
+- The procedure of a rebuild is method; what rebuilding found is a result and stays in Chapter 5.
+- The M6 assets as data (sources, period, stocks and funds) are in Chapter 3.
+- Every number comes from config.yaml or manuscript/_variables.yml through the var shortcode.
+
+Status (8 Dec 2026): the text is drafted in Word (notes/drafts/chapter_template_latex_style_SG.docx):
+opener, two stages, the score (RPS formula and benchmark to check), the investment track, and the
+rebuild of SebastianR, AdaGaussMC and Vilar with the comparison table and the checking paragraph.
+Not yet drafted: the test of overconfidence. To be moved here from Word when final.
+
+Opener (three or four sentences, write last): what the chapter presents and its role. The question,
+the two stages, what the first establishes, the order of the sections.
+
+Sources: DECISIONS.md entries 6, 16, 18, 19; src/thesis/evaluate/scores.py and m6_replication.py;
+literature/2303.01855v2.pdf (AdaGaussMC), literature/2410.08009v1.pdf (Vilar). Target length four
+to five pages.
+-->
+
+## Two stages to answer the question {#sec-two-stages}
+
+<!-- Entry 16. About half a page. Hypothesis 7 as stated ("less dispersed and have smaller variance
+than observed in the data") against how it was tested: a calibration curve of rank probabilities
+for the 38 teams that beat the benchmark. A rank probability says where an asset lands relative to
+the others. If the forecasts carry no direction, multiplying every forecast variance by one factor
+leaves the ranks, the probabilities and the score unchanged. Whether the top methods carry a
+direction is a result of the first stage, and so the second stage is a response to it (entry 19):
+say here that Chapter 5 establishes it and Chapter 6 takes it up. Stage 1 examines the organisers'
+test on M6, Stage 2 tests the variance on the 40 stocks. Optional figure: the two-stage design. -->
+
+## The competition and its score {#sec-m6-score}
+
+<!-- Start from the task, not the data (the 100 assets are described in Chapter 3). Twelve
+submissions four weeks apart; the four-week returns ranked and cut into five quintiles of 20
+assets. Notation used through the chapter (the same as Vilar's paper): q_{i,t,k} the realised
+quintile indicator, f_{i,t,k} the stated probability, t the period, i the asset, k the quintile.
+
+The RPS, in words first (distance of the cumulative stated probabilities from the cumulative
+outcome, lower is better), then the formula exactly as `rps` in evaluate/scores.py computes it:
+RPS_{i,t} = (1/5) sum_{j=1}^{5} ( sum_{k<=j} f_{i,t,k} - sum_{k<=j} q_{i,t,k} )^2, averaged over
+assets and periods. The benchmark of 0.2 everywhere scores 0.16; 38 of 163 teams did better
+(makridakis2025m6). Ties on a quintile boundary: one footnote, none occurs in the twelve periods.
+
+One sentence used twice below: the expected RPS is smallest when the stated probability equals the
+probability of the outcome, f = E[q] (the RPS is a squared distance; Vilar's Equations 3 and 4,
+de Vilmarest and Werge Section 2). AdaGaussMC's rebuild and Vilar's motivation both refer back.
+
+Then the investment track and why it is left out: weights scored by an information ratio, the
+overall rank the average of both track ranks, weights not required to follow from the
+probabilities, so the track says nothing about the forecasts Hypothesis 7 concerns. -->
+
+## Rebuilding the methods {#sec-m6-rebuild}
+
+<!-- Entry 6. Why rebuild and which three. The organisers published the submissions but asked only
+for brief descriptions (check the section of the published version before citing). Three teams in
+the top ten of the forecasting track published code: SebastianR, AdaGaussMC, Vilar, places by RPS
+from {{< var m6.sebastianr.place >}}, {{< var m6.adagaussmc.place >}}, {{< var m6.vilar.place >}}.
+Two forecast a variance and turn it into probabilities; Vilar reaches the top ten without one.
+Each subsection on one pattern: source, idea, steps, what the rebuild does differently.
+
+Not here (Chapter 5): the match numbers, the code steps missing from the papers, submission 11. -->
+
+### SebastianR {#sec-m6-sebastianr}
+
+<!-- No paper; the published overview describes the method and links the code (makridakis2025m6,
+p. 1334, footnote 7). Code README: final version, used for submissions 8 to 12, random walk with
+drift throughout. Four steps: mean from linear regressions (not rebuilt, set to zero); three-year
+sample covariance on resampled days; multivariate Student-t with 4 df, defined here; daily draws
+summed over the period. Probabilities: the share of draws in each quintile (formula stated here,
+first use; AdaGaussMC refers back). The differences of the rebuild as one point: the mean models
+need extra tickers that are no longer available, so the mean is zero. -->
+
+### AdaGaussMC {#sec-m6-adagaussmc}
+
+<!-- de Vilmarest and Werge (2025). Idea: what would an efficient market forecast; assets differ
+only in volatility. Four steps: returns minus the mean of the 50 stocks (ranks unchanged, removes
+the market move; footnote: the paper says class mean); AdaVol volatility on the submission date
+(recursion in @sec-adavol); independent normal four-week returns with class mean and variance
+20 sigma^2, VXX from its own past; probabilities that minimise the expected RPS by stochastic
+gradient descent. Rebuild: volatilities read from the team's file, counting in place of
+optimisation (same forecast by the f = E[q] sentence of @sec-m6-score), N from config
+m6.replication.adagaussmc.n_sims. [Pending Nicolò, entry 6:] the volatilities are those of the
+team's code, which differs from the published algorithm; Chapter 6 uses the published algorithm
+and Chapter 5 compares the two. -->
+
+### Vilar {#sec-m6-vilar}
+
+<!-- Vilar (2025), IJF 41(4), 1505-1513. Idea: f = E[q], estimated with as little variability as
+possible ("quasi-average"). Three steps: daily quintile of the trailing 20-day return; the asset's
+own shares (0.2 last 100 days, 0.2 last 200, 0.6 whole history) and its group's (stocks or funds,
+last 1,000 days; VXX its own group); equal-weight average. The paper gives the rule in words only;
+the formulas state it as the notebook computes it, and the 1,000-day window is in the code alone
+(the paper says "a short period of time"). The paper states the parameters differed slightly per
+submission. No variance, so it stays in Stage 1. -->
+
+### The three methods compared {#sec-m6-blocks}
+
+<!-- One table by building block: spread, distribution, dependence between assets, mean, how
+probabilities are formed, whether a variance goes to Stage 2. Caption says how to read it. -->
+
+### Running and checking the rebuilds {#sec-m6-checks}
+
+<!-- At the 12 submission dates with the data available on each date; outcomes and scores from the
+organisers' file. Two checks: correlation with the submitted probabilities (same forecast?) and the
+RPS of both (as good?); the correlation is the stricter. Teams could change their method between
+submissions, so a rebuild is judged mainly on the submissions its code belongs to. Where a team's
+own code still runs, it is run as well. -->
+
+## The test of overconfidence {#sec-m6-test}
+
+<!-- Entry 16. The organisers' calibration curve: stated probabilities in bins of width 0.05, the
+share that came true per bin, perfect calibration on the diagonal (makridakis2025m6, Figure 12).
+The slope summary: least squares of realised frequency on stated probability, both measured from
+0.2, b = sum (f - 0.2)(q - 0.2) / sum (f - 0.2)^2; 1 calibrated, below 1 too extreme, 0 no
+information. Interval by resampling the 12 periods (config m6.hypothesis7.n_resamples). Applied to
+every team's submissions, including those of the three teams rebuilt above (the slopes are of the
+submissions, not of the rebuilds; entry 18). Closes with one sentence handing over to Chapter 5. -->

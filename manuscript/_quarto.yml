@@ -12,11 +12,12 @@ book:
     - 01_introduction.qmd
     - 02_background.qmd
     - 03_data.qmd
-    - 04_methods.qmd
+    - 04_methods_m6.qmd
     - 05_m6_replication.qmd
-    - 06_accuracy_volare.qmd
-    - 07_calibration_volare.qmd
-    - 08_discussion.qmd
+    - 06_methods_volare.qmd
+    - 07_accuracy_volare.qmd
+    - 08_calibration_volare.qmd
+    - 09_discussion.qmd
     - references.qmd
   appendices:
     - 90_robustness.qmd

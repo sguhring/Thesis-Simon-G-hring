@@ -1,4 +1,4 @@
-"""Tables, figures and text numbers of chapters 6 and 7: the VOLARE results (decision 17).
+"""Tables, figures and text numbers of chapters 7 and 8: the VOLARE results (decision 17).
 
 The centre is the test of M6's Hypothesis 7 as it is worded, "forecasts will have smaller variance
 than observed in the data" (decision 16). On VOLARE the variance is observed, so the statement can be
@@ -360,6 +360,9 @@ def variables(d: pd.DataFrame, table: pd.DataFrame, vr: pd.DataFrame, vr_out: pd
             for bm in BENCHMARKS:
                 if m != bm:
                     rec[f"dm_{bm}"] = f"{dmi.loc[(m, h), bm]:+.2f}"
+            g = d[(d["model"] == m) & (d["horizon"] == h)]
+            tenth = g["ratio"].groupby(pd.qcut(g["var"], 10, labels=False)).mean()
+            rec["decile_low"], rec["decile_high"] = f"{tenth.iloc[0]:.2f}", f"{tenth.iloc[-1]:.2f}"
             if m in PRIMARY:
                 rec["regime"] = {str(k): f"{x:.2f}" for k, x in by["regime"].loc[(m, h)].items()}
                 rec["vix"] = {str(k).replace("VIX ", ""): f"{x:.2f}" for k, x in by["vix"].loc[(m, h)].items()}

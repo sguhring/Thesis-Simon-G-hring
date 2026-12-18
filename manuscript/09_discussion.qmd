@@ -1,7 +1,7 @@
-# Discussion and conclusion
+# Discussion and conclusion {#sec-discussion}
 
 <!--
-Argument of the chapter. Short, because the mechanisms were tested in Chapter 7 and do not need
+Argument of the chapter. Short, because the mechanisms were tested in @sec-calibration and do not need
 retelling. Three things to say: what the two settings show together, what the answer to the
 title question is, and what the thesis cannot claim. Target length four to five pages.
 -->

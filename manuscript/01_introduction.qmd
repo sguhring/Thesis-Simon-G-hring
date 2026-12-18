@@ -7,7 +7,7 @@ quintile probabilities and the methods behind them were mostly undocumented. Thi
 reimplements the documented top methods and the classic variance models, scores them in the M6
 setting against the real leaderboard, and then moves the same models to a panel where realised
 variance is observed. The move is not a convenience: ranks are invariant to the scale of the
-variance, so M6 cannot see variance overconfidence at all. Chapter 5 proves that; this chapter
+variance, so M6 cannot see variance overconfidence at all. @sec-m6 proves that; this chapter
 states it.
 
 Target length three to four pages. Sources: DECISIONS.md entry 1, entry 6 (the scale-invariance
@@ -26,7 +26,7 @@ change, so the quintile probabilities do not change, so the RPS does not change.
 P(r_i in quintile q) depends on the standardised returns only. Why it matters: the overconfidence
 M6 measured is about dependence and the shape of the return distribution, not about the level of
 variance that GARCH and the machine-learning models actually forecast. Forward reference to
-Chapter 5, where the rebuilt SebastianR model doubles the variance and still reaches the top of
+@sec-m6, where the rebuilt SebastianR model doubles the variance and still reaches the top of
 the leaderboard. -->
 
 ## Research question and the two settings

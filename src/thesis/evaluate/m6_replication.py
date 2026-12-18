@@ -12,6 +12,7 @@ Writes
     manuscript/tables/m6_replication.md          rebuild against submission, per method
     manuscript/tables/m6_replication_monthly.md  the same per submission (appendix)
     manuscript/tables/m6_adagaussmc_by_class.md  AdaGaussMC per submission and asset class (appendix)
+    manuscript/tables/m6_adagaussmc_shift.md     AdaGaussMC submission 11 with the funds one trading day late
     manuscript/tables/m6_variance_level.md       what the RPS could not see
     manuscript/tables/m6_own_code.md             the teams' own code run for submission 12, if present
     manuscript/tables/m6_calibration.md          the organisers' Hypothesis 7 test, by group and for the three teams
@@ -21,7 +22,8 @@ Writes
     manuscript/figures/fig_m6_calibration_teams.*  the calibration slope team by team
     manuscript/_variables.yml (section m6)       the numbers quoted in the text
 
-Run:  python -m thesis.evaluate.m6_replication      (about five minutes)
+Run:  python -m thesis.evaluate.m6_replication      (about 16 minutes; once, five more for the shifted
+      volatilities of submission 11, cached in data/processed)
 """
 from __future__ import annotations
 
@@ -32,7 +34,7 @@ from scipy.stats import spearmanr
 
 from thesis.evaluate.scores import m6_quintile_targets, qlike, rps
 from thesis.models.adavol import adavol
-from thesis.paths import EXTERNAL, FIGURES, OUTPUTS, RAW_M6, ROOT, TABLES, load_config
+from thesis.paths import EXTERNAL, FIGURES, OUTPUTS, PROCESSED, RAW_M6, ROOT, TABLES, load_config
 
 RANKS = ["Rank1", "Rank2", "Rank3", "Rank4", "Rank5"]
 VARIABLES = ROOT / "manuscript" / "_variables.yml"
@@ -170,9 +172,9 @@ def best_weight(own: np.ndarray, group: np.ndarray, team: np.ndarray) -> float:
 def rebuild_sebastianr(prices: pd.DataFrame, official: pd.DataFrame, starts, ends, spec: dict, rng) -> np.ndarray:
     """Steps 2 to 4 of the published code with the mean set to zero (its mean model is not rebuilt).
 
-    The published code makes 10,000 trajectories, each from its own resample of the days; here each
-    resample is used for `draws_per_resample` trajectories, which gives the same distribution at a
-    fraction of the time."""
+    The published code makes 10,000 trajectories, each from its own resample of the days; the config
+    follows it (`resamples: 10000, draws_per_resample: 1`). Reusing a resample for several trajectories
+    gives the same distribution and, as timed on 7 Dec 2026, saves no time."""
     symbols = list(prices.columns)
     returns = pd.DataFrame({s: np.log(prices[s].dropna()).diff() for s in symbols}).reindex(prices.index)
     returns = returns.where(returns.abs() < 0.4)                      # the code drops moves of 40 percent or more
@@ -274,6 +276,101 @@ def rebuild_adagaussmc(lr: pd.DataFrame, sigma: pd.DataFrame, setup: dict, start
     vols = _carry_forward(sigma, lr.to_numpy())
     on_date = lr.index.searchsorted(starts, side="right") - 1
     return np.array([rank_frequencies(vols[r], setup, n, rng) for r in on_date])
+
+
+# ---------- AdaGaussMC, one submission with some assets' returns a trading day out of step ----------
+
+def shifted_input(lr: pd.DataFrame, market: pd.Series, assets: list[int], lag: int) -> pd.DataFrame:
+    """The team's input with the returns of `assets` (column positions) paired with the market mean of
+    `lag` trading days later: r_{i,t-lag} - m_t instead of r_{i,t} - m_t. `lr` holds r_{i,t} - m_t, so
+    the shifted column is lr_{i,t-lag} + m_{t-lag} - m_t."""
+    out = lr.copy()
+    out.iloc[:, assets] = lr.iloc[:, assets].shift(lag).add(market.shift(lag) - market, axis=0)
+    return out
+
+
+def _team_notebook() -> dict:
+    """The function cells of the team's AdaVol notebook, executed from the cloned file (no licence, so
+    nothing is copied). Same loader as notebooks/adavol_m6_repo_check.py: two one-element assignments go
+    through a slice and two NumPy 1 names are restored, none of which changes a number."""
+    import json
+    import warnings
+
+    import scipy
+    cells = json.loads((ADA_REPO / "Scripts" / "adavol.ipynb").read_text(encoding="utf-8"))["cells"]
+    source = "\n\n".join("".join(c["source"]) for c in cells
+                         if c["cell_type"] == "code" and "".join(c["source"]).lstrip().startswith(("def ", "# https")))
+    for old, new in (("sigma2_hat[0] = gamma2_hat*", "sigma2_hat[:1] = gamma2_hat*"),
+                     ("sigma2[t+1] = gamma2_hat*", "sigma2[t+1:t+2] = gamma2_hat*")):
+        if source.count(old) != 1:
+            raise RuntimeError("the team's notebook has changed; re-check _team_notebook")
+        source = source.replace(old, new)
+    if not hasattr(np, "alltrue"):
+        np.alltrue = np.all
+    if not hasattr(np, "NaN"):
+        np.NaN = np.nan
+    namespace = {"np": np, "sp": scipy}
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        exec(source, namespace)
+    return namespace
+
+
+def _team_recipe(name: str, col: np.ndarray) -> tuple[str, np.ndarray]:
+    """The team's volatility recipe for one asset, in decimal units as they ran it: returns of 4 sd or
+    more (whole-file sd) and zero returns out, (p, q) in {1..5}^2 by the highest normality p-value of
+    x_t / sigma_{t+1|t}, AdaVol with that order (DECISIONS.md entry 6, 25 Nov 2026)."""
+    import warnings
+
+    from scipy.stats import normaltest
+    nb = _team_notebook()
+    s = pd.Series(col)
+    s[s.abs() >= 4 * s.std()] = np.nan
+    keep = s.fillna(0).to_numpy() != 0
+    x = s.to_numpy()[keep]
+    best, fit = 0.0, None
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for p in range(1, 6):
+            for q in range(1, 6):
+                try:
+                    theta, _, _ = nb["adavol"](x, np.r_[np.full(p, 0.1), np.full(q, 0.9)], p=p, q=q, c_lambda=2)
+                    sigma = nb["garch_sigma"](x, theta, p, q)
+                    pvalue = normaltest(x / sigma).pvalue
+                except Exception:                                      # the notebook skips failing orders the same way
+                    continue
+                if pvalue > best:
+                    best, fit = pvalue, sigma
+    out = np.full(len(s), np.nan)
+    out[keep] = fit
+    return name, out
+
+
+def shifted_sigma(lr: pd.DataFrame, their_sigma: pd.DataFrame, shifted: pd.DataFrame, assets: list[int],
+                  tag: str) -> pd.DataFrame:
+    """The team's volatility file with the columns of `assets` recomputed by the team's recipe on the
+    shifted input. The recipe takes about five minutes for 42 assets, so its output is cached in
+    data/processed under `tag`. One unshifted asset is recomputed alongside and must give back the
+    team's file: that is the check that the recipe run here is theirs."""
+    cache = PROCESSED / f"m6_adagaussmc_sigma_{tag}.csv"
+    names = [lr.columns[j] for j in assets]
+    if cache.exists():
+        new = pd.read_csv(cache, index_col=0, parse_dates=True)
+    else:
+        import os
+
+        from joblib import Parallel, delayed
+        control = lr.columns[0]
+        jobs = [(n, shifted[n].to_numpy()) for n in names] + [("control", lr[control].to_numpy())]
+        done = dict(Parallel(n_jobs=max(1, (os.cpu_count() or 2) - 1))(delayed(_team_recipe)(n, c) for n, c in jobs))
+        gap = np.nanmax(np.abs(np.log(done.pop("control") / their_sigma[control].to_numpy())))
+        if not gap < 1e-10:
+            raise RuntimeError(f"the recipe no longer rebuilds the team's volatility file (|log ratio| {gap:.1e})")
+        new = pd.DataFrame(done, index=lr.index)[names]
+        new.to_csv(cache)
+    out = their_sigma.copy()
+    out[names] = new[names]
+    return out
 
 
 def by_class(rebuild: np.ndarray, team: np.ndarray, vol: np.ndarray, cls: np.ndarray) -> pd.DataFrame:
@@ -561,6 +658,43 @@ def main() -> None:
         "the submitted probability of the lowest or highest fifth against the volatility in the team's file. "
         "{#tbl-m6-adagaussmc-by-class}\n", encoding="utf-8")
 
+    # AdaGaussMC: the submission that is not reproduced, with some funds' returns a trading day out of step
+    shift = spec["adagaussmc"].get("shift")
+    if shift:
+        i = shift["submission"] - 1
+        assets = list(range(shift["first_asset"] - 1, shift["last_asset"]))
+        stocks = prices[ada_symbols[:50]]
+        market = np.log(stocks / stocks.ffill().shift(1)).mean(axis=1).reindex(lr.index)
+        moved = shifted_input(lr, market, assets, shift["lag_days"])
+        tag = f"shift_s{shift['submission']}_a{shift['first_asset']}-{shift['last_asset']}_l{shift['lag_days']}"
+        row = lr.index.searchsorted(starts[i], side="right") - 1
+        vol_shift = _carry_forward(shifted_sigma(lr, their_sigma, moved, assets, tag), moved.to_numpy())[row]
+        rng_s = np.random.default_rng([cfg["seed"], 11])               # its own stream: moves no other number
+        p_shift = rank_frequencies(vol_shift, setup, n_sims, rng_s)
+        t_i, o_i, r_i = team["adagaussmc"][i], target_of["adagaussmc"][i], rebuilds["adagaussmc"][i]
+        factor = (vol_shift[assets] / vol_on_date[i][assets]) ** 2
+        lines = ["| | all assets | " + " | ".join(kinds) + " | RPS |", "|---" * (3 + len(kinds)) + "|"]
+        for label, p in (("the team's volatility file", r_i), ("funds' returns one trading day late", p_shift)):
+            lines.append(f"| {label} | {corr(p, t_i):.3f} | "
+                         + " | ".join(f"{corr(p[cls == code_of[k]], t_i[cls == code_of[k]]):.3f}" for k in kinds)
+                         + f" | {rps(p, o_i).mean():.4f} |")
+        lines.append("| " + " | ".join(["as submitted", ""] + [""] * len(kinds) + [f"{rps(t_i, o_i).mean():.4f}"]) + " |")
+        (TABLES / "m6_adagaussmc_shift.md").write_text(
+            "\n".join(lines) + f"\n\n: AdaGaussMC, submission {shift['submission']}: correlation of the rebuilt with the "
+            f"submitted probabilities, with the team's volatility file and with the volatilities of assets "
+            f"{shift['first_asset']} to {shift['last_asset']} ({ada_symbols[assets[0]]} to {ada_symbols[assets[-1]]}) "
+            f"recomputed by the team's recipe on returns paired with the next trading day's market mean. "
+            "{#tbl-m6-adagaussmc-shift}\n", encoding="utf-8")
+        v["adagaussmc"]["shift"] = {
+            "submission": int(shift["submission"]), "n_assets": len(assets),
+            "first_symbol": ada_symbols[assets[0]], "last_symbol": ada_symbols[assets[-1]],
+            "corr": f"{corr(p_shift, t_i):.2f}", "corr_file": f"{corr(r_i, t_i):.2f}",
+            **{f"corr_{k.replace(' ', '_')}": f"{corr(p_shift[cls == code_of[k]], t_i[cls == code_of[k]]):.2f}" for k in kinds},
+            "variance_factor_median": f"{np.median(factor):.1f}",
+            "variance_factor_max": f"{factor.max():.0f}",
+            "rps": f"{rps(p_shift, o_i).mean():.4f}", "rps_file": f"{rps(r_i, o_i).mean():.4f}",
+            "rps_team": f"{rps(t_i, o_i).mean():.4f}"}
+
     # Vilar: the weight on the asset's own history that fits the early and the late submissions
     v["vilar"]["weight_1_9"] = f"{best_weight(own[:9], group[:9], team['vilar'][:9]):.2f}"
     v["vilar"]["weight_10_12"] = f"{best_weight(own[9:], group[9:], team['vilar'][9:]):.2f}"
@@ -694,7 +828,8 @@ def main() -> None:
                         "rps_as_is": f"{rps(as_is, last).mean():.4f}", "rps_scaled": f"{rps(scaled, last).mean():.4f}"}
 
     update_variables("m6", v)
-    for name in ("m6_leaderboard", "m6_replication", "m6_variance_level", "m6_adagaussmc_by_class", "m6_calibration"):
+    for name in ("m6_leaderboard", "m6_replication", "m6_variance_level", "m6_adagaussmc_by_class", "m6_adagaussmc_shift",
+                 "m6_calibration"):
         print((TABLES / f"{name}.md").read_text(encoding="utf-8"))
 
 

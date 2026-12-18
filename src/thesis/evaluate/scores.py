@@ -6,7 +6,7 @@ Comparison:   diebold_mariano, newey_west_var (equal predictive accuracy, HAC fo
               mean_test                       (is the mean of a series equal to a stated value)
 Calibration:  coverage, interval_score, msis  (quantile forecasts vs realised return)
               pinball                         (single quantile)
-              mincer_zarnowitz                (slope < 1 means under-estimation)
+              mincer_zarnowitz                (slope < 1: forecasts too far apart)
 M6:           rps, m6_quintiles, information_ratio
 """
 from __future__ import annotations
@@ -29,8 +29,10 @@ def mse(var_fc: np.ndarray, rv: np.ndarray) -> np.ndarray:
 
 
 def mincer_zarnowitz(var_fc: np.ndarray, rv: np.ndarray, log: bool = True) -> dict:
-    """Regress realised on forecast. Slope below 1 (with intercept above 0) is the signature of
-    forecasts that are too small when volatility is high."""
+    """Regress realised on forecast. A slope below 1 means the realised variance rises by less than
+    the forecast does: the forecasts lie too far apart, too high when they are high and too low when
+    they are low. It is a statement conditional on the forecast, not on the outcome (corrected 27 Nov
+    2026; the earlier reading "too small when volatility is high" had the conditioning reversed)."""
     y, x = (np.log(rv), np.log(var_fc)) if log else (rv, var_fc)
     res = sm.OLS(y, sm.add_constant(x)).fit(cov_type="HAC", cov_kwds={"maxlags": 20})
     a, b = res.params

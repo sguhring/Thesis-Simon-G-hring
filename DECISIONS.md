@@ -200,6 +200,38 @@ What was actually run:
    together (their ordering is intact). Within the equity funds the US sector funds (XLK, XLF, XLY,
    XLI, XLB, ...) were submitted with far more weight at the ends than their volatilities imply and
    several European funds with less; IVV is unchanged. What was done instead is still unknown.
+   **Cause found (logged 8 Dec 2026).** In submission 11 the returns of assets 58 to 99 in the team's
+   order (EWJ to XLB: 42 funds, all but the first seven and VXX) were paired with the market mean of
+   the next trading day, r_{i,t-1} - m_t. The misalignment removes the common factor badly and
+   inflates the demeaned variance of those funds (median factor 2.3 with the published AdaVol,
+   range 0.8 to 14). Found in another session, which reports that the team's recipe on the shifted
+   input lifts the correlation with the submission from 0.675 to 0.989; that figure was not re-run
+   here. Checked independently here on 8 Dec with two approximations (one-off scripts, not in the
+   repo): published AdaVol (Table 1) on the shifted input, 0.571 -> 0.894 (submissions 10 and 12
+   with the same model: 0.931, 0.935); the team's volatility file with the 42 funds rescaled by the
+   Table 1 ratio shifted/unshifted, 0.675 -> 0.944 (equity funds 0.48 -> 0.93, bond funds 0.69 ->
+   0.90, stocks 0.84 -> 0.97). The exact range and direction fit best: led instead of lagged 0.903;
+   assets 57-99 0.933; 59-99 0.931; 58-98 0.908; all funds 51-99 0.691; commodity funds left
+   unshifted 0.942. The earlier "ruled out: a shifted fund order" concerned the order of the assets,
+   not the dates. Consistent with the RPS: a variance error common to a group of assets is barely
+   visible in the score (team 0.1569, rebuild 0.1553 for that period). **In the pipeline since 8 Dec 2026.** `config.yaml` m6.replication.adagaussmc.shift (submission 11,
+   assets 58 to 99, one day). `m6_replication.py` builds the shifted input (`shifted_input`), runs the
+   team's own recipe on the 42 funds by executing the notebook's functions from `external/`
+   (`_team_recipe`; one unshifted asset is recomputed as a control and must give back the team's file
+   to 1e-10) and caches the result in `data/processed/m6_adagaussmc_sigma_shift_s11_a58-99_l1.csv`
+   (five minutes, once). Result with the team's full recipe: correlation 0.962 (file: 0.674); stocks
+   0.983, equity funds 0.943, bond funds 0.971, commodity funds 0.985; variance of the 42 funds 2.3
+   times the file's at the median, up to 9 times; the same on data cut at 9 Dec 2022 (0.962) and
+   with the team's optimiser instead of rank counting (0.964). RPS of that period: team 0.1569,
+   rebuild from the file 0.1553, with the shift 0.1578. The 0.989 reported by the other session is
+   not reproduced; the remaining gap is in a few funds (IEVL.L, INDA, XLF, MVEU.L, SPMV.L, XLK), so
+   its exact specification may differ from the one here and should be compared. The market mean is
+   taken from the price history in Vilar's repository (against the team's `prices.rds`: median
+   absolute difference 3e-8, 99th percentile 5e-4). Design choice: the rebuild in every table stays
+   the method as published (0.67 for that period); the shift is a separate check, written to
+   `m6_adagaussmc_shift.md` and `m6.adagaussmc.shift.*`, because it is an inference about a slip, not
+   part of the team's method. Chapter 5 and the appendix note are updated to it. Not updated: the two
+   notebooks, which still say "cause unknown".
 
 Against the paper (arXiv 2303.01855 v2, 3 Jun 2024; sections 1 to 5.1 read). Consistent: Algorithm 1,
 independent Gaussians fixed at the submission date (sec. 4.1), VXX from the empirical distribution of its
@@ -297,6 +329,31 @@ and 0.98. RPS of the rebuild 0.1562 to 0.1564 depending on the simulation run, a
 so a zero-mean model with a historical covariance reaches the top of the forecasting leaderboard.
 A common scale factor cannot change ranks, so the doubling of the variance is invisible in M6 and only
 testable on VOLARE.
+
+**SebastianR's simulation design as in his code (decided 7 Dec 2026).** `config.yaml` m6.replication
+.sebastianr is now `resamples: 10000, draws_per_resample: 1`, the design of the published script; it was
+1,000 x 10, chosen for speed. Reason: one departure fewer to defend, and the speed argument does not
+hold. Timed on submission 12: 47 s for 10,000 x 1 against 49 s for 1,000 x 10 (the random draws, not
+the covariances, take the time). The two designs give the same forecast: correlation 0.997, mean
+absolute difference in a probability 0.0043, largest 0.018; two runs of the old design with different
+seeds differ by 0.997, 0.0046, 0.022. After `make m6-replication` (16 minutes): rebuild RPS 0.15634
+(was 0.15646; team 0.15649), correlation with the submissions 0.980 overall and 0.993 for submissions
+8 to 12, both unchanged; the calibration table (`m6_calibration.md`) is unchanged. The AdaGaussMC
+columns move in the fourth decimal because the module draws from one random stream. The only
+departure left from the author's code is the zero mean (and clipping in place of `nearPD`).
+`notebooks/m6_methods_tutorial.ipynb` still uses 1,000 x 10 and its comment "a tenth of the time" is
+not borne out by the timing above; to correct when the notebook is next run. Its numbers are not used
+in the manuscript.
+
+**The two price sources agree (checked 7 Dec 2026).** The rebuilt forecasts (SebastianR, Vilar) read
+the long history in Vilar's repository (`external/jmgvilar_M6competition/data/AdjClose.csv.gz`, adjusted
+closes from Yahoo Finance per its README, 2000 to Oct 2023), because the organisers' `assets_m6.csv`
+covers only 31 Jan 2022 to 17 Feb 2023; outcomes and scores use the organisers' file alone. On the 273
+days and 100 assets both cover, daily log returns agree: median absolute difference 1.6e-6, 99th
+percentile 1.0e-4, largest 0.020; correlation per asset median 1.0000, lowest IEAA.L 0.974, EWL 0.992,
+SEGA.L 0.997. Price levels differ (median ratio 1.011, 42 percent of prices within 1 percent), as
+expected of dividend-adjusted series downloaded on different dates; the methods use returns only. To
+state in the data chapter (M6 universe). One-off check, not yet a script.
 
 Further public code in the forecasting top 10 (not cloned): danielweitzenfeld/m6_public, 1st place,
 Bayesian dynamic factor model in PyMC with a Student-t scale per asset driven by last week's
@@ -558,9 +615,12 @@ line charts restore the time dimension, and one of them changes how the h = 20 r
   trading days before the shaded covid band, which is drawn on origin dates.
 - `fig_volatility_path` the cross-sectional mean annualised volatility of the 40 stocks, realised
   against three models' one-day forecasts, over the whole test period and zoomed on covid. The
-  "look at the data" figure, and the visual form of a Mincer-Zarnowitz slope below one: at the peak
-  realised volatility reaches about 220 percent a year while every model tops out between 100 and
-  118, LightGBM lowest.
+  "look at the data" figure: at the peak realised volatility reaches about 220 percent a year while
+  every model tops out between 100 and 118, LightGBM lowest. (Corrected 27 Nov: this was first
+  described as the visual form of a Mincer-Zarnowitz slope below one. It is not. The slope
+  conditions on the forecast: below one means high forecasts are followed by less-high outcomes,
+  so the forecasts lie too far apart. For GARCH at one day the variance ratio is 1.26 in its lowest
+  forecast decile and 0.89 in its highest. The figure shows the level in a crisis.)
 
 **What the cumulative figure shows**, cumulative QLIKE saved against GARCH(1,1) at h = 20:
 
@@ -598,7 +658,7 @@ between chapters.
 | 1 Introduction | `01_introduction.qmd` | the M6 finding, why ranks cannot see variance, the question |
 | 2 Background | `02_background.qmd` | target, three model families, accuracy against calibration, M6 |
 | 3 Data | `03_data.qmd` | decisions 2, 3, 5; the target is a construction and both choices are tested |
-| 4 Methods | `04_methods.qmd` | the forecast-table contract, each model's training loss, ranks step, scores |
+| 4 Methods | `04_methods.qmd` | the forecast-table contract, each model's training loss, ranks step, scores [restructured by entry 18: two stages, ranks step dropped] |
 | 5 M6 replicated | `05_m6_replication.qmd` | three methods identified; a doubled variance still tops the leaderboard |
 | 6 Accuracy on VOLARE | `06_accuracy_volare.qmd` | the ladder, horizon, DM, the covid episode |
 | 7 Calibration on VOLARE | `07_calibration_volare.qmd` | MZ, coverage with interval scores, regimes, the mechanisms |
@@ -805,3 +865,117 @@ assumes normal residuals; whether a smearing correction closes the remaining gap
 robustness row. The conformal recalibration of Milestone 3 would say how much of the interval
 shortfall is removable.
 
+## 18. Chapter 4 restructured around the two stages (decided, 7 Dec 2026)
+
+*Chapter order changed by entry 19 (8 Dec 2026): the Stage 1 sections are now chapter 4 and the
+Stage 2 sections chapter 6. The rules for what goes where below still hold.*
+
+Updates entry 14's row for chapter 4. The methods chapter follows the argument of entries 16 and 17
+instead of the model list: why two stages are needed, then each stage in turn. Skeleton in
+`manuscript/04_methods.qmd`; the text is being drafted in Word
+(`notes/drafts/chapter_template_latex_style.docx`).
+
+| section | content | entries |
+|---|---|---|
+| 4.1 Two stages to answer the question | Hypothesis 7 as stated against as tested; ranks blind to a common scale when there is no direction; hence two stages | 16 |
+| 4.2 Stage 1: the M6 setting | 4.2.1 the competition and its score (RPS, benchmark, investment track left out); 4.2.2 rebuilding the methods; 4.2.3 the test of overconfidence (calibration curve, slope) | 6, 16 |
+| 4.3 Stage 2: the forecast design on VOLARE | origins, horizons, targets, monthly refits, no leakage, the forecast table | 4, 9, 10 |
+| 4.4 The models | naive, GARCH and GJR, HAR and pooled HAR, LightGBM, AdaVol, SebastianR's variance model | 10, 11, 12, 15 |
+| 4.5 Scores on VOLARE | accuracy (QLIKE, MSE); calibration (variance ratio, MZ, coverage, interval score) | 9, 17 |
+| 4.6 Tests | Diebold-Mariano and the mean test, Newey-West with 20 lags | 13, 17 |
+
+**Rules for what goes where.**
+
+- A concept is defined where it is first used; later sections refer back. The RPS sits in 4.2.1
+  because the rebuild check in 4.2.2 uses it; the calibration curve and slope sit in 4.2.3, after
+  the rebuild.
+- The M6 methods are split by part. 4.2.2 explains each method from a volatility to five
+  probabilities (a building-block table, the simulate-and-count route of AdaGaussMC and SebastianR
+  described once, Vilar in full). 4.4 explains only how AdaVol's and SebastianR's variance is
+  produced. SebastianR's multivariate t is defined in 4.2.2; 4.4 derives its variance
+  (nu/(nu - 2) = 2 at 4 df). AdaVol's recursion waits for 4.4 because it needs GARCH first.
+- The procedure of a rebuild is method; what rebuilding found (the match, the code steps missing
+  from the papers, submission 11) is a result and stays in chapter 5.
+- The M6 assets as data (sources, period, 50 stocks and 50 funds) are described in chapter 3; 4.2.1
+  starts from the task.
+
+**Consequences for other chapters, once 4.2, 4.5 and 4.6 are final.**
+
+- Chapter 5 is reordered to mirror 4.2: the leaderboard reproduced, the three methods rebuilt, the
+  overconfidence test (with the three teams on the curve folded in), what the ranks cannot see. Its
+  definitions (RPS, calibration curve and slope, the two checks, the opening description of each
+  method) become references to chapter 4.
+- Chapters 6 and 7 hand their definitions to 4.5 and 4.6: QLIKE, Diebold-Mariano with Newey-West,
+  the variance-ratio test, Mincer-Zarnowitz.
+- Open: the slopes labelled "the three rebuilt methods" in `fig_m6_calibration_teams` and
+  `m6_calibration.md` are the slopes of the teams' submissions (`m6_replication.py`,
+  `p = everyone[t["id"]]`), not of the rebuilds. Either relabel them "the three teams whose methods
+  are rebuilt", or add the slopes of the rebuilt probabilities as a column.
+
+**Dropped from chapter 4.** The section "From a return distribution to quintile probabilities", the
+thesis's own models in M6 (Milestone 2 item 1). Under entry 16 it is an extension. If it is built,
+its method is the shared route of 4.2.2 and its results an extension of chapter 5; if not, it is
+future work in chapter 8.
+
+**Sources noted while drafting.** SebastianR published no paper. The published M6 overview
+(makridakis2025m6, IJF 41, p. 1334, Section 5 and footnote 7) names the author, Sebastian
+Radlwimmer, describes the method and links github.com/sebrad/M6; the arXiv preprint 2310.13357v1
+has no such section. The code's README says it is the version of submissions 8 to 12. The
+bibliography entry `sebastianr2023m6` lists only the team name and can name the author. Places in
+the forecasting track by RPS: SebastianR 3, AdaGaussMC 5, Vilar 8 (`m6.<team>.place` in
+`_variables.yml`); Vilar's "5th" in entry 6 is the overall rank. The preprint's Section 7.2 (the
+organisers asked only for brief descriptions, no code) is a candidate citation for why the rebuild
+needs code; its section number in the published version is unchecked.
+
+## 19. The manuscript proceeds stage by stage (decided, 8 Dec 2026)
+
+Changes the chapter order of entries 14 and 18. Decided by the author while drafting chapter 4; not
+yet put to Nicolò.
+
+**Reason.** The second stage is a response to the first. That ranks ignore a common scale factor is
+logic, but it only holds "when the forecasts carry no direction", and whether the top methods carry
+one is a finding of the rebuild (SebastianR's direction adds nothing to his score, AdaGaussMC uses
+one mean per asset class, Vilar's probabilities are symmetric). With all methods in one chapter
+the reader meets the Stage 2 design before the result that motivates it.
+
+**Order.** Each chapter is still either method or result (the supervisor's guide separates the
+two); only the order follows the stages.
+
+| chapter | file | content |
+|---|---|---|
+| 4 Stage 1 methods: the M6 setting | `04_methods_m6.qmd` (was `04_methods.qmd`) | two stages; the competition and its score; rebuilding the methods (SebastianR, AdaGaussMC, Vilar, comparison table, running and checking); the test of overconfidence |
+| 5 The M6 competition replicated | `05_m6_replication.qmd` | as before, plus a closing section "Results and implications of the first stage" (`@sec-m6-implications`): three results, two implications, the hand-over to Stage 2 |
+| 6 Stage 2 methods: variance forecasts on 40 US stocks | `06_methods_volare.qmd` (new) | forecast design; the models, including the AdaVol recursion and SebastianR's variance; scores; tests |
+| 7 Accuracy on 40 US stocks | `07_accuracy_volare.qmd` (was `06_`) | unchanged |
+| 8 Is the forecast variance too small? | `08_calibration_volare.qmd` (was `07_`) | unchanged |
+| 9 Discussion and conclusion | `09_discussion.qmd` (was `08_`) | unchanged |
+
+Earlier entries, `CLAUDE.md` status paragraphs before 8 Dec and commit messages use the old numbers:
+their "chapters 6 and 7" are now 7 and 8, and "chapter 4" is now 4 and 6.
+
+**Done with it.** Chapter references in the text are Quarto cross-references (`@sec-m6`,
+`@sec-accuracy`, `@sec-calibration`, `@sec-methods-volare`, `@sec-data`, `@sec-discussion`) in place
+of typed numbers, so a later change of order needs no edit. The docx renders with every reference
+resolved.
+
+**Consequences.**
+
+- The AdaVol recursion now comes after the M6 results. Chapter 4 describes AdaVol in one sentence
+  and points forward to `@sec-adavol`; chapter 5's comparison of the team's variant with the
+  published algorithm has to be readable without the recursion.
+- Chapter 5 is still to be reordered to mirror chapter 4 and to hand its definitions back to it
+  (entry 18); chapters 7 and 8 hand theirs to chapter 6.
+- The chapter 4 text is drafted in Word (`notes/drafts/chapter_template_latex_style_SG.docx`); the
+  qmd holds the skeleton with the section labels. In the Word draft "Section 4.4" for the AdaVol
+  recursion becomes Section 6.2.
+- If Nicolò prefers one methods chapter, the two files concatenate back in the order of entry 18.
+
+**Sources read for chapter 4 (8 Dec).** de Vilmarest and Werge, arXiv 2303.01855v2: Section 4.1
+says AdaVol is applied to returns minus the class mean, the code subtracts the mean of the 50
+stocks; Section 2 shows the best constant forecast is the mean of the outcomes, which justifies
+counting draws in place of their Adam optimisation. Vilar, arXiv 2410.08009v1 (now
+`literature/2410.08009v1.pdf`; published as IJF 41(4), 2025, 1505-1513, the bib entry
+`vilar2024quasi` still lists the preprint): the forecast rule is given in words only; the group
+window is "a short period of time" in the paper and 1,000 trading days in the notebook; the paper
+states the approach ran "with slightly different parameters in each submission", which supports
+the weight of about 0.4 found for submissions 1 to 9 (entry 6).

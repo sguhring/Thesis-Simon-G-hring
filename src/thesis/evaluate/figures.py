@@ -213,8 +213,8 @@ def fig_coverage(table: pd.DataFrame, cfg: dict) -> list:
 
 
 def fig_mz_beta(table: pd.DataFrame, cfg: dict) -> list:
-    """Mincer-Zarnowitz slope with its 95 percent HAC interval. A slope below one means the forecast
-    moves too little with the truth: too low when variance is high, too high when it is low."""
+    """Mincer-Zarnowitz slope with its 95 percent HAC interval. A slope below one means the realised
+    variance rises by less than the forecast: forecasts too high when high, too low when low."""
     fig, axes = plt.subplots(1, 2, figsize=(FIG_W, 3.6), layout="constrained", sharey=True,
                              sharex=True)
     y = np.arange(len(MODEL_ORDER))[::-1]
@@ -248,7 +248,7 @@ def fig_mz_calibration(d: pd.DataFrame, cfg: dict, n_bins: int = 10) -> list:
     Every line sits below the 45-degree line by construction: the mean of the log is below the log
     of the mean, and the realised variance is right-skewed. What the figure is for is the slope and
     how the gap changes from the low deciles to the high ones -- a line that flattens towards the
-    right is a model that does not raise its forecast enough when variance is high.
+    right is a model whose highest forecasts are followed by outcomes that are less high.
     """
     fig, axes = plt.subplots(1, 2, figsize=(FIG_W, 3.2), layout="constrained")
     for ax, h in zip(axes, cfg["horizons"]):
@@ -326,8 +326,8 @@ def fig_loss_over_time(d: pd.DataFrame, cfg: dict) -> list:
 def fig_volatility_path(d: pd.DataFrame, cfg: dict, zoom=("2020-01-02", "2020-07-31")) -> list:
     """Annualised volatility, the cross-sectional mean of the 40 stocks: the realised path and what
     three models forecast for it one day ahead. The top panel is the whole test period, the bottom
-    the covid episode, where the models are furthest apart and the Mincer-Zarnowitz slope below one
-    becomes visible as a line that does not rise far enough, soon enough."""
+    the covid episode, where the models are furthest apart and none reaches the realised peak (the level
+    in a crisis; not the Mincer-Zarnowitz slope, which conditions on the forecast)."""
     h = cfg["horizons"][0]
     g = d[d["horizon"] == h]
     ann = lambda v: np.sqrt(252.0 * np.asarray(v, dtype=float)) * 100.0

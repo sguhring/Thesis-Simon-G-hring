@@ -8,7 +8,7 @@ benchmark. The chapter reproduces the leaderboard and that test, extends the tes
 left out (far more overconfident) and to single teams, rebuilds three top methods closely enough to
 identify them, shows that they are close to calibrated in the organisers' sense, and shows that a
 rank probability does not contain the level of the variance. So the variance part of the hypothesis
-is untested, and Chapters 6 and 7 test it where the variance is observed.
+is untested, and Chapters [-@sec-accuracy] and [-@sec-calibration] test it where the variance is observed.
 
 Status (26 Nov 2026): all sections drafted. Every table, figure and number in the text is generated
 by `python -m thesis.evaluate.m6_replication` (tables/m6_*.md, figures/fig_m6_replication and
@@ -45,8 +45,9 @@ Each method is rebuilt here from that code, applied at the 12 submission dates w
 available on each date, and compared with the probabilities the organisers recorded for the team.
 The comparison has a purpose beyond bookkeeping: a method can only be taken to the second setting
 of this thesis, where the realised variance is observed, if it is the method that earned the
-score. The last section shows why a test on rank probabilities cannot settle a statement about
-variance, which is the reason for that second setting.
+score. The chapter then shows why a test on rank probabilities cannot settle a statement about
+variance. The last section sums up the results of this first stage and what they imply for the
+second.
 
 ## Reproducing the leaderboard
 
@@ -166,7 +167,7 @@ the asset's own history instead of {{< var m6.vilar.weight_10_12 >}}, so the rul
 adjusted during the competition and the published code is its final form.
 
 The method yields quintile probabilities only. It has no variance forecast that could be tested
-against realised variance, so it appears in this chapter and not in Chapters 6 and 7.
+against realised variance, so it appears in this chapter and not in Chapters [-@sec-accuracy] and [-@sec-calibration].
 
 ### SebastianR: a historical covariance matrix and fat tails
 
@@ -199,7 +200,7 @@ the spread of the forecasts, not by a view on where prices would go.
 AdaGaussMC is the only one of the three with an explicit volatility model
 [@devilmarest2025adavol]. AdaVol is a GARCH model whose parameters are not estimated once but
 updated after every observation by a gradient step on the Gaussian likelihood
-[@werge2022adavol]; Chapter 4 gives the recursion. The team's competition code, published in
+[@werge2022adavol]; @sec-adavol gives the recursion. The team's competition code, published in
 2024, shows the full procedure. Each asset's daily log return is reduced by the mean return of
 the 50 stocks on that day. Subtracting the same number from every asset leaves the ranking
 unchanged, but it removes the common market movement: the average correlation between two stocks
@@ -220,7 +221,7 @@ submission, the state in which the repository was left, and {{< var m6.adagaussm
 with all twelve; {{< var m6.adagaussmc.months_above_095 >}} of the 12 periods are above 0.95. The
 earlier periods match less closely because the file was produced at the end of the competition, so
 that for an early submission its outlier threshold and model order already use later data.
-Submission {{< var m6.adagaussmc.corr_min_submission >}} is not reproduced (correlation
+Submission {{< var m6.adagaussmc.corr_min_submission >}} is not reproduced from the file (correlation
 {{< var m6.adagaussmc.corr_min >}}). Splitting the comparison by asset class locates the
 difference (@tbl-m6-adagaussmc-by-class). In that period the probabilities of the 50 stocks are
 still ordered by the volatilities in the file (rank correlation
@@ -230,8 +231,23 @@ are not ({{< var m6.adagaussmc.by_class.rank_equity_funds >}} and
 {{< var m6.adagaussmc.by_class.rank_equity_funds_other_min >}} and
 {{< var m6.adagaussmc.by_class.rank_bond_funds_other_min >}} in the other eleven periods). The
 submission also differs from the team's own tenth and twelfth. The funds were therefore given
-different volatilities in that one period; the repository does not say which. In every period the RPS of the rebuild is within
-{{< var m6.adagaussmc.rps_gap_max >}} of the team's.
+different volatilities in that one period. The repository does not say which, but one assumption
+accounts for most of the difference (@tbl-m6-adagaussmc-shift). If the returns of
+{{< var m6.adagaussmc.shift.n_assets >}} funds, {{< var m6.adagaussmc.shift.first_symbol >}} to
+{{< var m6.adagaussmc.shift.last_symbol >}} in the team's order, are paired with the market mean of
+the next trading day instead of the same day, the team's recipe gives volatilities from which the
+submission is rebuilt with a correlation of {{< var m6.adagaussmc.shift.corr >}}
+({{< var m6.adagaussmc.shift.corr_equity_funds >}} for the equity funds and
+{{< var m6.adagaussmc.shift.corr_bond_funds >}} for the bond funds). A return set against the wrong
+day's market mean keeps the common movement it was meant to lose, and the variance of these funds
+comes out {{< var m6.adagaussmc.shift.variance_factor_median >}} times as large at the median and up
+to {{< var m6.adagaussmc.shift.variance_factor_max >}} times. This is an inference from the
+submission, not a statement of the team. If it is right, the variance of two fifths of the assets
+was overstated several times over in that period, and the team's RPS was
+{{< var m6.adagaussmc.shift.rps_team >}}, inside the range of its other periods. In every period
+the RPS of the rebuild from the file is within {{< var m6.adagaussmc.rps_gap_max >}} of the team's.
+
+{{< include tables/m6_adagaussmc_shift.md >}}
 
 ### The teams' own code
 
@@ -301,16 +317,23 @@ level and score the same RPS.
 
 {{< include tables/m6_variance_level.md >}}
 
-The part of Hypothesis 7 that concerns variance therefore remains open. The organisers' test shows
-that extreme rank probabilities were not borne out, mildly so among the teams that beat the
-benchmark and strongly among those that did not. It cannot show whether the forecasts had "smaller
-variance than observed in the data", because a rank probability does not contain the level of the
-variance. The three methods identified in this chapter bear this out. All three come through the
-organisers' test nearly calibrated, one with a variance twice as large as the data support, one
-with a variance below what was realised, and one with no variance at all.
+## Results and implications of the first stage {#sec-m6-implications}
 
-Chapters 6 and 7 take the statement as it was written to a setting in which it can be tested. On
-the 40 stocks of the VOLARE panel the realised variance is observed. For the two methods of this
-chapter that produce a variance, SebastianR's covariance model and AdaVol, and for the GARCH, HAR
-and machine-learning models of Chapter 4, the forecast variance can there be compared with the
-observed one directly, by horizon and by regime.
+The first stage gives three results. First, the organisers' test is reproduced, and it shows what
+it was built to show: extreme rank probabilities were not borne out, mildly so among the teams
+that beat the benchmark and strongly among those that did not. Second, three of the best methods
+are identified closely enough to say what they did. They reach almost the same score by different
+routes, and none of them owes it to a view on direction: what separates the assets in all three is
+how far each tends to move. All three come through the organisers' test nearly calibrated. Third,
+a rank probability does not contain the level of the variance. One of the three methods has a
+variance twice as large as the data support, one a variance below what was realised, and one no
+variance at all. The score does not tell them apart.
+
+Two implications follow. The part of Hypothesis 7 that concerns variance remains open: the
+organisers' test cannot show whether the forecasts had "smaller variance than observed in the
+data". And it can only be settled where the realised variance is observed. The second stage
+therefore takes the statement as it was written to the 40 stocks of the VOLARE panel. Two of the
+three methods go with it, SebastianR's covariance model and AdaVol, because they produce a
+variance; Vilar's does not. @sec-methods-volare sets out the forecast design, the GARCH, HAR and
+machine-learning models they are compared with, and the scores. Chapters [-@sec-accuracy] and
+[-@sec-calibration] report the results, by horizon and by regime.

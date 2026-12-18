@@ -1,0 +1,104 @@
+# Stage 2 methods: variance forecasts on 40 US stocks {#sec-methods-volare}
+
+<!--
+Argument of the chapter (entries 18 and 19). The second stage is a response to the first:
+@sec-m6-implications ends with a statement about variance that the M6 data cannot test. This
+chapter sets out how it is tested where the realised variance is observed: the forecast design, the
+models, the scores and the tests. Chapters 7 and 8 report the results.
+
+Rules for what goes where (entry 18):
+- A concept is defined where it is first used; later sections refer back. The definitions now in
+  Chapters 7 and 8 (QLIKE, Diebold-Mariano, the variance-ratio test, Mincer-Zarnowitz) move here
+  and those chapters refer back.
+- AdaVol and SebastianR were introduced as M6 methods in @sec-m6-rebuild. Here only how each
+  produces the variance of a single stock.
+- The 40 stocks and the daily target as data are in Chapter 3.
+- Every number comes from config.yaml or manuscript/_variables.yml through the var shortcode.
+
+Opener (three or four sentences, write last): recall in one sentence what the first stage left open,
+then what the chapter presents and the order of the sections.
+
+Sources: DECISIONS.md entries 4, 9 to 13, 15, 17 to 19; src/thesis/models/;
+src/thesis/evaluate/scores.py. Target length six to seven pages.
+-->
+
+## The forecast design {#sec-design}
+
+<!-- Decision 4, entries 9 and 10. About one page. Expanding window, parameters re-estimated at
+every month end, a forecast every trading day, horizons 1 and 20 trading days; the target at h = 20
+is the sum of the next twenty daily targets. Hyperparameters tuned on pre-origin data only; blocked
+cross-validation with a 20-day gap for the pooled models. The no-leakage test
+(tests/test_rolling.py). Every model returns the same forecast table (models/base.py): one row per
+stock, origin and horizon with a variance and return quantiles, which is what makes the comparison
+like-for-like. A model that forecasts on the log scale records its retransformation in its name. -->
+
+## The models {#sec-models}
+
+<!-- Entries 10 to 12 and 15. About three pages. One table first:
+
+| model | state | training loss | forecast scale | retransformation | return distribution |
+
+It makes the loss mismatch visible (QML for GARCH, OLS on the log for HAR, L2 on the log for
+LightGBM) and the distribution choice (Student-t with estimated df for GARCH and GJR, normal for
+the variance-only models; entry 10). Each subsection: what the model conditions on, its training
+loss, its scale and retransformation, what is re-estimated monthly. -->
+
+### Naive
+
+### GARCH(1,1) and GJR(1,1,1)
+
+### HAR and the pooled HAR
+
+<!-- The pooled HAR is the bridge row: same regressors as HAR, one set of coefficients across
+stocks, per-stock scale as a feature. It splits the HAR-to-LightGBM gap into a pooling step and a
+nonlinearity step (entry 12). -->
+
+### LightGBM, level and ratio targets
+
+<!-- Entry 11. Pooled, direct per horizon, lagged realised measures plus the per-stock scale and
+the earnings flag. Level target: log variance. Ratio target: log of the variance over the trailing
+monthly mean, so a tree can extrapolate the level in a crisis. The `_median` rows: exp of the log
+forecast without the variance correction. -->
+
+### AdaVol {#sec-adavol}
+
+<!-- Opens with "AdaVol is the volatility model of AdaGaussMC (@sec-m6-adagaussmc)." The GARCH
+recursion of the subsection above with parameters updated after every return by a projected
+gradient step on the Gaussian likelihood; learning rate; the 20-day forecast; normal quantiles. The
+published algorithm (Werge and Wintenberger, Table 1; Algorithm 1 in de Vilmarest and Werge) is
+used [pending Nicolò, entry 6]; the comparison with the team's variant was reported in Chapter 5
+and is not repeated here. -->
+
+### SebastianR's variance model {#sec-sebrad-variance}
+
+<!-- Entry 15. Opens with "SebastianR's variance forecast follows from the draw in
+@sec-m6-sebastianr." For one stock only its own variance s_i^2 is needed (three-year sample
+variance). A t with nu degrees of freedom has variance nu/(nu - 2) times its squared scale, so the
+h-day forecast is h nu/(nu - 2) s_i^2, twice the sample variance at nu = 4. Two rows: `sebrad` as
+published and `sebrad_scaled` without the factor. Quantiles of the sum of h t draws by simulation.
+Footnote: the resampling of days is dropped, it widens the quantiles and leaves the variance
+unchanged. -->
+
+## Scores {#sec-scores}
+
+<!-- Decision 9, entries 13 and 17. About two pages. -->
+
+### Accuracy
+
+<!-- QLIKE (main) and MSE on the variance scale, never on the log scale; the mean over origins
+within a stock first, then across stocks (decision 10); the column relative to GARCH(1,1). -->
+
+### Calibration
+
+<!-- The variance ratio, realised over forecast h-day variance (entry 17): one if the forecast is
+the conditional mean, above one too small. The Mincer-Zarnowitz slope, log realised on log
+forecast: below one, forecasts too far apart. Coverage of the 90, 95 and 99 percent return
+intervals and the interval score. MSIS and PIT are in scores.py but not yet in the scores run. -->
+
+## Tests {#sec-tests}
+
+<!-- Entries 13 and 17. About half a page. Diebold-Mariano on the cross-sectional mean loss
+difference per origin; the same construction for the variance ratio and for coverage (mean_test):
+the series averaged across the 40 stocks at each origin, its mean tested with Newey-West standard
+errors, 20 lags, two-sided at 5 percent. Why average across stocks first: overlapping 20-day
+forecasts and co-moving stocks would make a pooled test wrong twice over. -->
